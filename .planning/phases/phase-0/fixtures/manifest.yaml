@@ -1,0 +1,32 @@
+fixtures:
+  - fixture_id: non_stream_text_minimal
+    scenario: Minimal non-streaming Anthropic-compatible message request and normalized response
+    stream: false
+    covered_requirements:
+      - R1
+      - R10
+      - R22
+    fixture_file: non-stream-basic.yaml
+    contract_reference: ../docs/api-contract-draft.md#golden-fixture-families
+    transcript_reference: ../docs/canonical-transcript-model-draft.md
+    ordering_assertions:
+      - preserve request message order
+      - preserve response content block order
+      - attach stop_reason and usage metadata to the assistant turn
+  - fixture_id: stream_tool_use_with_advisor_hold
+    scenario: Streaming executor tool use with gateway-owned advisor hold, result injection, and resume
+    stream: true
+    covered_requirements:
+      - R3
+      - R9
+      - R10
+      - R22
+    fixture_file: stream-hold-resume.yaml
+    contract_reference: ../docs/api-contract-draft.md#advisor-holdresume-planning-contract
+    transcript_reference: ../docs/canonical-transcript-model-draft.md#advisor-tool-relationships
+    ordering_assertions:
+      - message_start precedes all content block events
+      - advisor_hold follows a complete advisor tool_use block
+      - advisor_result_injected follows advisor_hold before executor_resume
+      - resumed executor content follows executor_resume
+      - message_stop is terminal and no content events follow it

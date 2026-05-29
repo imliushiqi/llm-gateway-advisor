@@ -66,6 +66,14 @@ def list_values(block: str, key: str) -> list[str]:
     return values
 
 
+def require_scalar(block: str, key: str, context: str) -> str:
+    value = scalar(block, key)
+    if value is None:
+        fail(f"{context} missing {key}")
+        raise AssertionError("unreachable")
+    return value
+
+
 def require_token(text: str, token: str, source: str) -> None:
     if token not in text:
         fail(f"{source} missing token: {token}")
@@ -79,16 +87,12 @@ def main() -> int:
 
     seen: set[str] = set()
     for block in blocks:
-        fixture_id = scalar(block, "fixture_id")
-        if not fixture_id:
-            fail("manifest entry missing fixture_id")
+        fixture_id = require_scalar(block, "fixture_id", "manifest entry")
         if fixture_id in seen:
             fail(f"duplicate fixture_id: {fixture_id}")
         seen.add(fixture_id)
 
-        fixture_file = scalar(block, "fixture_file")
-        if not fixture_file:
-            fail(f"{fixture_id} missing fixture_file")
+        fixture_file = require_scalar(block, "fixture_file", fixture_id)
         fixture_text = read(FIXTURE_DIR / fixture_file)
 
         requirements = list_values(block, "covered_requirements")

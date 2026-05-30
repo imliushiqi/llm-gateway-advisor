@@ -1,0 +1,48 @@
+fixture_id: unknown_stop_reason_preserved
+scenario: Unknown provider stop reason is normalized for gateway behavior while retaining the raw value
+stream: false
+covered_requirements:
+  - R10
+  - R14
+  - R22
+input:
+  method: POST
+  path: /v1/messages
+  body:
+    model: executor-default
+    stream: false
+    max_tokens: 96
+    messages:
+      - role: user
+        content:
+          - type: text
+            text: Return a response with an unrecognized stop reason.
+provider_behavior:
+  adapter: fake-provider
+  response:
+    role: assistant
+    content:
+      - type: text
+        text: Completed with an adapter-specific stop condition.
+    stop_reason: provider_specific_stop
+expected_output:
+  status: 200
+  body:
+    role: assistant
+    content:
+      - type: text
+        text: Completed with an adapter-specific stop condition.
+    stop_reason:
+      normalized: unknown
+      raw: provider_specific_stop
+    usage:
+      input_tokens: 13
+      output_tokens: 9
+assertions:
+  - response preserves assistant role
+  - response preserves content block order
+  - normalized stop_reason is unknown
+  - raw stop_reason is provider_specific_stop
+  - usage metadata remains present
+notes:
+  - Draft fixture only; exact stop reason enum remains provisional until the Anthropic gap ledger is closed.

@@ -110,11 +110,20 @@ def main() -> int:
             assertions = list_values(block, "ordering_assertions")
             if not assertions:
                 fail(f"{fixture_id} stream fixture missing ordering_assertions")
-            for token in ["advisor_hold", "advisor_result_injected", "executor_resume", "message_stop"]:
+            for token in ["message_start", "message_stop"]:
                 require_token(fixture_text, token, fixture_file)
+            if fixture_id == "stream_tool_use_with_advisor_hold":
+                for token in ["advisor_hold", "advisor_result_injected", "executor_resume"]:
+                    require_token(fixture_text, token, fixture_file)
             require_token(fixture_text, "ordering_assertions:", fixture_file)
 
-    required_ids = {"non_stream_text_minimal", "stream_tool_use_with_advisor_hold"}
+    required_ids = {
+        "non_stream_text_minimal",
+        "stream_text_minimal",
+        "stream_tool_use_with_advisor_hold",
+        "provider_error_normalized",
+        "unknown_stop_reason_preserved",
+    }
     missing = required_ids - seen
     if missing:
         fail(f"manifest missing required fixture ids: {', '.join(sorted(missing))}")

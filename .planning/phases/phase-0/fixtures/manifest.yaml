@@ -13,6 +13,22 @@ fixtures:
       - preserve request message order
       - preserve response content block order
       - attach stop_reason and usage metadata to the assistant turn
+  - fixture_id: stream_text_minimal
+    scenario: Streaming Anthropic-compatible text response with ordered deltas and terminal usage
+    stream: true
+    covered_requirements:
+      - R3
+      - R9
+      - R10
+      - R22
+    fixture_file: stream-text-minimal.yaml
+    contract_reference: ../docs/api-contract-draft.md#golden-fixture-families
+    transcript_reference: ../docs/canonical-transcript-model-draft.md
+    ordering_assertions:
+      - message_start precedes all content block events
+      - content deltas preserve sequence order
+      - message_delta with stop_reason precedes message_stop
+      - message_stop is terminal and no content events follow it
   - fixture_id: stream_tool_use_with_advisor_hold
     scenario: Streaming executor tool use with gateway-owned advisor hold, result injection, and resume
     stream: true
@@ -30,3 +46,31 @@ fixtures:
       - advisor_result_injected follows advisor_hold before executor_resume
       - resumed executor content follows executor_resume
       - message_stop is terminal and no content events follow it
+  - fixture_id: provider_error_normalized
+    scenario: Provider failure normalized through adapter boundary into gateway-owned error shape
+    stream: false
+    covered_requirements:
+      - R13
+      - R14
+      - R22
+    fixture_file: provider-error-normalized.yaml
+    contract_reference: ../docs/api-contract-draft.md#golden-fixture-families
+    transcript_reference: ../docs/provider-adapter-interface-draft.md
+    ordering_assertions:
+      - provider error is captured below adapter boundary
+      - gateway response uses normalized error type
+      - retryable provider metadata remains available
+  - fixture_id: unknown_stop_reason_preserved
+    scenario: Unknown stop reason normalized while retaining raw provider value
+    stream: false
+    covered_requirements:
+      - R10
+      - R14
+      - R22
+    fixture_file: unknown-stop-reason-preserved.yaml
+    contract_reference: ../docs/api-contract-draft.md#golden-fixture-families
+    transcript_reference: ../docs/canonical-transcript-model-draft.md#stop-reason-handling
+    ordering_assertions:
+      - assistant content order is preserved
+      - normalized stop_reason is explicit
+      - raw stop_reason remains available for transcript diagnostics

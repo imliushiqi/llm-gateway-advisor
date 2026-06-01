@@ -1,0 +1,56 @@
+{
+  "fixture_id": "provider_error_normalized",
+  "scenario": "Provider failure is normalized into a gateway-owned error shape without leaking provider internals",
+  "stream": false,
+  "covered_requirements": ["R4", "R13", "R23"],
+  "input": {
+    "method": "POST",
+    "path": "/v1/messages",
+    "body": {
+      "model": "glm51-with-gpt55-advisor",
+      "stream": false,
+      "max_tokens": 64,
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Trigger the fake provider error path."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "provider_behavior": {
+    "adapter": "fake",
+    "error": {
+      "provider_status": 503,
+      "provider_code": "upstream_overloaded",
+      "provider_message": "upstream temporarily unavailable"
+    }
+  },
+  "expected_output": {
+    "status": 503,
+    "body": {
+      "type": "error",
+      "error": {
+        "type": "provider_unavailable",
+        "message": "Provider is temporarily unavailable.",
+        "provider": {
+          "name": "fake",
+          "retryable": true,
+          "raw_code": "upstream_overloaded"
+        }
+      }
+    }
+  },
+  "assertions": [
+    "provider call stays behind adapter boundary",
+    "normalized error type is provider_unavailable",
+    "retryable provider metadata is preserved",
+    "raw provider code is preserved for diagnostics",
+    "raw provider message is not exposed verbatim"
+  ]
+}

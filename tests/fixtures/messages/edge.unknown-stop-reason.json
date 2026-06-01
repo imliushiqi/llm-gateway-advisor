@@ -1,0 +1,79 @@
+{
+  "fixture_id": "unknown_stop_reason_preserved",
+  "scenario": "Unknown provider stop reason is normalized for gateway behavior while retaining the raw value",
+  "stream": false,
+  "covered_requirements": ["R2", "R13", "R23"],
+  "input": {
+    "method": "POST",
+    "path": "/v1/messages",
+    "body": {
+      "model": "glm51-with-gpt55-advisor",
+      "stream": false,
+      "max_tokens": 96,
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Return a response with an unrecognized stop reason."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "provider_behavior": {
+    "adapter": "fake",
+    "response": {
+      "id": "msg_fixture_unknown_stop_reason",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "Completed with an adapter-specific stop condition."
+        }
+      ],
+      "stop_reason": {
+        "normalized": "unknown",
+        "raw": "provider_specific_stop"
+      },
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 13,
+        "output_tokens": 9
+      }
+    }
+  },
+  "expected_output": {
+    "status": 200,
+    "body": {
+      "id": "msg_fixture_unknown_stop_reason",
+      "type": "message",
+      "role": "assistant",
+      "model": "glm51-with-gpt55-advisor",
+      "content": [
+        {
+          "type": "text",
+          "text": "Completed with an adapter-specific stop condition."
+        }
+      ],
+      "stop_reason": {
+        "normalized": "unknown",
+        "raw": "provider_specific_stop"
+      },
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 13,
+        "output_tokens": 9
+      }
+    }
+  },
+  "assertions": [
+    "response preserves assistant role",
+    "response preserves content block order",
+    "normalized stop_reason is unknown",
+    "raw stop_reason is provider_specific_stop",
+    "usage metadata remains present"
+  ]
+}

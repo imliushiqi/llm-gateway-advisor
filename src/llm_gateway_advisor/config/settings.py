@@ -1,0 +1,103 @@
+"""Typed configuration for gateway-owned provider routing."""
+
+from __future__ import annotations
+
+import os
+import re
+from pathlib import Path
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+ALIAS_PATTERN = re.compile(r"^[a-z0-9._-]+$")
+
+
+class IngressConfig(BaseModel):
+    """Ingress configuration shared by later HTTP handlers."""
+
+    path: str = "/v1/messages"
+    auth_header_allowlist: list[str] = Field(
+        default_factory=lambda: ["authorization", "anthropic-version", "anthropic-beta"]
+    )
+
+
+class ProviderEndpoint(BaseModel):
+    """Configured provider/model endpoint resolved from an opaque alias."""
+
+    provider: str
+    model: str
+
+
+class RouteConfig(BaseModel):
+    """Executor/advisor provider-model pair for a client-visible alias."""
+
+    executor: ProviderEndpoint
+    advisor: ProviderEndpoint
+
+
+class FixtureConfig(BaseModel):
+    """Fixture replay toggle for local deterministic validation."""
+
+    enabled: bool = False
+
+
+class ObservabilityConfig(BaseModel):
+    """Observability defaults that avoid secret disclosure."""
+
+    redact_secrets: bool = True
+
+
+class Settings(BaseSettings):
+    """Gateway settings with config-owned routing and optional local auth."""
+
+    model_config = SettingsConfigDict(env_prefix="", extra="ignore")
+
+    ingress: IngressConfig = Field(default_factory=IngressConfig)
+    routes: dict[str, RouteConfig] = Field(default_factory=dict)
+    providers: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    fixtures: FixtureConfig = Field(default_factory=FixtureConfig)
+    observability: ObservabilityConfig = Field(default_factory=ObservabilityConfig)
+    gateway_token: str | None = Field(default=None, validation_alias="LLM_GATEWAY_TOKEN")
+
+    @model_validator(mode="after")
+    def validate_route_aliases(self) -> "Settings":
+        for alias in self.routes:
+            if not ALIAS_PATTERN.fullmatch(alias):
+                raise ValueError(
+                    "route aliases must match ^[a-z0-9._-]+$ and cannot contain @ or #"
+                )
+        return self
+
+    def resolve_route(self, client_model_alias: str) -> RouteConfig:
+        """Resolve an opaque client model alias to configured provider internals."""
+
+        if client_model_alias not in self.routes:
+            raise KeyError(f"unknown route alias: {client_model_alias}")
+        return self.routes[client_model_alias]
+
+
+def _load_yaml_mapping(path: Path) -> dict[str, Any]:
+    """Load the limited YAML shape used by the example config."""
+
+    try:
+        import yaml  # type: ignore[import-not-found]
+    except ImportError as exc:  # pragma: no cover - exercised only without PyYAML
+        raise RuntimeError("YAML config loading requires PyYAML in the execution environment") from exc
+
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError(f"settings file must contain a mapping: {path}")
+    return data
+
+
+def load_settings(path: str | Path | None = None) -> Settings:
+    """Load Settings from YAML plus LLM_GATEWAY_TOKEN from the environment."""
+
+    data: dict[str, Any] = {}
+    if path is not None:
+        data.update(_load_yaml_mapping(Path(path)))
+    token = os.getenv("LLM_GATEWAY_TOKEN")
+    if token:
+        data["gateway_token"] = token
+    return Settings(**data)

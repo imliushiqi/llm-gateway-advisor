@@ -40,13 +40,14 @@ def settings() -> Settings:
             )
         },
         providers={"fake": {"api_key": "sk-test-secret"}},
+        gateway_token=None,
     )
 
 
 @pytest.fixture
 def authed_settings(settings: Settings) -> Settings:
     data = settings.model_dump()
-    data["gateway_token"] = "secret-token"
+    data["LLM_GATEWAY_TOKEN"] = "secret-token"
     return Settings(**data)
 
 

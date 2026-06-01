@@ -398,22 +398,19 @@ observability:
 | A5  | `stream=true` should return normalized unsupported error in Phase 1.                                     | Phase Requirements / Pitfalls | If user expects silent non-stream fallback, tests and API behavior must change.    |
 | A6  | Fake provider fixtures should preserve unknown content/stop_reason data rather than reject aggressively. | Pitfalls                      | Could permit payloads that later official compatibility rejects.                   |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Should `stream=true` in Phase 1 return `501/400 unsupported` or be omitted from route behavior?**
-   - What we know: Phase 1 covers only R2 non-streaming; streaming is Phase 2. [CITED: /home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/worktrees/agent-a5af678478eba1c00/.planning/ROADMAP.md]
-   - What's unclear: Exact client-facing status/error kind for a streaming request during Phase 1.
-   - Recommendation: Use a normalized `unsupported_feature` error so R4 is exercised and accidental streaming behavior is explicit. [ASSUMED]
+   - Resolution: Phase 1 implemented and tested a normalized `unsupported_feature` error for `stream=true`, preserving the Phase 1 non-streaming boundary while exercising R4's shared error envelope. [RESOLVED: `01-04-SUMMARY.md`, `tests/test_auth_and_errors.py`, `src/llm_gateway_advisor/ingress/messages.py`]
+   - Scope note: SSE streaming remains deferred to Phase 2; this resolution does not add stream execution behavior. [CITED: /home/seven/data/coding/projects/seven/llm-gateway-advisor/.planning/ROADMAP.md]
 
 2. **Should Phase 1 use `structlog` or stdlib logging?**
-   - What we know: R21 requires structured observability data. [CITED: /home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/worktrees/agent-a5af678478eba1c00/.planning/REQUIREMENTS.md]
-   - What's unclear: Whether an extra dependency is desired for the skeleton.
-   - Recommendation: Use `structlog` if dependency checkpoints pass; otherwise use stdlib logging with structured dict/JSON formatting and keep event names stable. [ASSUMED]
+   - Resolution: Phase 1 kept `structlog` in the approved dependency surface and implemented structured logging/redaction helpers with stable event names; the implementation can fall back to stdlib behavior if `structlog` is unavailable at runtime. [RESOLVED: `01-03-SUMMARY.md`, `pyproject.toml`, `src/llm_gateway_advisor/observability/logging.py`, `tests/test_logging_redaction.py`]
+   - Scope note: The package legitimacy audit still required human approval evidence for `structlog` and other flagged packages; that evidence is tracked as a remaining verification checkpoint, not an unresolved research question. [CITED: `01-VERIFICATION.md`]
 
 3. **Should the fake provider load fixtures from files or in-memory objects?**
-   - What we know: Stable local replay is required. [CITED: /home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/worktrees/agent-a5af678478eba1c00/.planning/ROADMAP.md]
-   - What's unclear: Preferred fixture storage format for runtime tests.
-   - Recommendation: Start with in-repo YAML/JSON fixtures adapted from Phase 0 and wrap them in a typed fake provider; avoid network or external files outside repo. [ASSUMED]
+   - Resolution: Phase 1 implemented in-repo JSON fixture loading through `FakeProviderAdapter`, preserving deterministic local replay without network calls. [RESOLVED: `01-03-SUMMARY.md`, `src/llm_gateway_advisor/adapters/fake.py`, `tests/fixtures/messages/*.json`, `tests/test_fake_provider.py`]
+   - Scope note: Richer programmable fake-provider scenario stubs remain out of scope for Phase 1. [CITED: `01-CONTEXT.md`, `01-PATTERNS.md`]
 
 ## Environment Availability
 

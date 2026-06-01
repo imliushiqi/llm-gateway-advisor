@@ -7,7 +7,12 @@ from typing import TYPE_CHECKING
 
 from llm_gateway_advisor.adapters.base import AdapterError, AdapterMessageRequest, ProviderAdapter
 from llm_gateway_advisor.config.settings import Settings
-from llm_gateway_advisor.ingress.errors import GatewayError, PROVIDER_UNAVAILABLE, ROUTE_NOT_FOUND
+from llm_gateway_advisor.ingress.errors import (
+    GatewayError,
+    PROVIDER_CONTRACT_ERROR,
+    PROVIDER_UNAVAILABLE,
+    ROUTE_NOT_FOUND,
+)
 from llm_gateway_advisor.observability.logging import get_logger, log_event
 
 if TYPE_CHECKING:
@@ -102,16 +107,26 @@ async def handle_messages_create(
         output_tokens=usage.output_tokens,
     )
 
+    content = [
+        TextBlock(type="text", text=block.text or "")
+        for block in adapter_response.content_blocks
+        if block.type == "text"
+    ]
+    if not content:
+        raise GatewayError(
+            error_type=PROVIDER_CONTRACT_ERROR,
+            message="Provider response did not match the expected contract.",
+            status_code=502,
+            request_id=request_id,
+            provider_name=route.executor.provider,
+        )
+
     return MessagesResponse(
         id=adapter_response.message_id,
         type="message",
         role="assistant",
         model=body.model,
-        content=[
-            TextBlock(type="text", text=block.text or "")
-            for block in adapter_response.content_blocks
-            if block.type == "text"
-        ],
+        content=content,
         stop_reason=adapter_response.stop_reason,
         stop_sequence=adapter_response.stop_sequence,
         usage=usage,

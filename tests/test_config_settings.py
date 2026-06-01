@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
+from llm_gateway_advisor.app import create_app
 from llm_gateway_advisor.config.settings import Settings, load_settings
 
 
@@ -61,3 +62,24 @@ def test_load_settings_reads_example_config_and_environment_token(monkeypatch):
     assert "authorization" in settings.ingress.auth_header_allowlist
     assert settings.fixtures.enabled is False
     assert settings.observability.redact_secrets is True
+
+
+def test_load_settings_without_path_reads_default_config(monkeypatch):
+    monkeypatch.setenv("LLM_GATEWAY_TOKEN", "default-configured-token")
+
+    settings = load_settings()
+
+    assert settings.gateway_token == "default-configured-token"
+    route = settings.resolve_route("glm51-with-gpt55-advisor")
+    assert route.executor.provider == "provider1"
+    assert route.executor.model == "glm-5.1"
+    assert route.advisor.provider == "provider2"
+    assert route.advisor.model == "gpt-5.5"
+
+
+def test_create_app_without_explicit_settings_uses_default_routes(monkeypatch):
+    monkeypatch.delenv("LLM_GATEWAY_TOKEN", raising=False)
+
+    app = create_app()
+
+    assert "glm51-with-gpt55-advisor" in app.state.settings.routes

@@ -2,8 +2,51 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
+from llm_gateway_advisor.adapters.base import (
+    AdapterCapabilities,
+    AdapterContentBlock,
+    AdapterMessageRequest,
+    AdapterMessageResponse,
+    AdapterUsage,
+    ProviderAdapter,
+)
+from llm_gateway_advisor.app import create_app
+
 
 ERROR_FIELDS = {"type", "error"}
+
+
+class NonTextOnlyAdapter(ProviderAdapter):
+    async def capabilities(self) -> AdapterCapabilities:
+        return AdapterCapabilities(
+            supports_non_streaming_messages=True,
+            supports_streaming_messages=False,
+            supports_tool_use_blocks=True,
+            supports_usage_metadata=True,
+            supports_error_normalization=True,
+            provider_family="fake",
+        )
+
+    async def complete(self, request: AdapterMessageRequest) -> AdapterMessageResponse:
+        return AdapterMessageResponse(
+            message_id="msg_non_text_only",
+            role="assistant",
+            content_blocks=[
+                AdapterContentBlock(type="tool_use", id="toolu_gap", data={"name": "advisor"})
+            ],
+            stop_reason="end_turn",
+            stop_sequence=None,
+            usage=AdapterUsage(input_tokens=7, output_tokens=3),
+        )
+
+    def stream(self, request: AdapterMessageRequest):
+        raise NotImplementedError
+
+    def extract_usage(self, raw: object) -> AdapterUsage:
+        return AdapterUsage()
+
+    def normalize_error(self, error: Exception | object):
+        raise NotImplementedError
 
 
 def assert_error_envelope(body: dict, expected_type: str) -> None:
@@ -113,3 +156,21 @@ def test_unknown_route_alias_returns_route_error_without_provider_call(
     assert response.status_code == 400
     assert_error_envelope(response.json(), "route_not_found")
     assert fake_adapter.call_count == 0
+
+
+def test_non_text_only_provider_response_maps_to_provider_contract_error(
+    settings,
+    success_fixture: dict,
+) -> None:
+    app = create_app(settings=settings, adapters={"fake": NonTextOnlyAdapter()})
+    client = TestClient(app)
+    payload = success_fixture["input"]["body"]
+
+    response = client.post("/v1/messages", json=payload)
+
+    assert response.status_code == 502
+    body = response.json()
+    assert_error_envelope(body, "provider_contract_error")
+    assert body["error"]["message"] == "Provider response did not match the expected contract."
+    assert "toolu_gap" not in response.text
+    assert "Explain the project goal in one sentence." not in response.text

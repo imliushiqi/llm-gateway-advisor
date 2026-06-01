@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ALIAS_PATTERN = re.compile(r"^[a-z0-9._-]+$")
+DEFAULT_SETTINGS_PATH = Path(__file__).resolve().parents[3] / "config" / "gateway.example.yaml"
 
 
 class IngressConfig(BaseModel):
@@ -95,8 +96,9 @@ def load_settings(path: str | Path | None = None) -> Settings:
     """Load Settings from YAML plus LLM_GATEWAY_TOKEN from the environment."""
 
     data: dict[str, Any] = {}
-    if path is not None:
-        data.update(_load_yaml_mapping(Path(path)))
+    settings_path = Path(path) if path is not None else DEFAULT_SETTINGS_PATH
+    if settings_path.exists():
+        data.update(_load_yaml_mapping(settings_path))
     token = os.getenv("LLM_GATEWAY_TOKEN")
     if token:
         data["gateway_token"] = token

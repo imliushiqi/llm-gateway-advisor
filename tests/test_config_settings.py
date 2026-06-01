@@ -1,0 +1,63 @@
+import os
+from pathlib import Path
+
+import pytest
+from pydantic import ValidationError
+
+from llm_gateway_advisor.config.settings import Settings, load_settings
+
+
+def test_aliases_allow_only_lowercase_digits_dots_underscores_and_hyphens():
+    settings = Settings(
+        routes={
+            "glm51-with_gpt55.advisor": {
+                "executor": {"provider": "provider1", "model": "glm-5.1"},
+                "advisor": {"provider": "provider2", "model": "gpt-5.5"},
+            }
+        }
+    )
+
+    route = settings.resolve_route("glm51-with_gpt55.advisor")
+
+    assert route.executor.provider == "provider1"
+    assert route.executor.model == "glm-5.1"
+    assert route.advisor.provider == "provider2"
+    assert route.advisor.model == "gpt-5.5"
+
+
+@pytest.mark.parametrize("alias", ["exec@glm", "exec#advisor", "UpperCase"])
+def test_aliases_reject_reserved_or_uppercase_characters(alias):
+    with pytest.raises(ValidationError):
+        Settings(
+            routes={
+                alias: {
+                    "executor": {"provider": "provider1", "model": "glm-5.1"},
+                    "advisor": {"provider": "provider2", "model": "gpt-5.5"},
+                }
+            }
+        )
+
+
+def test_gateway_token_is_optional_and_reads_environment(monkeypatch):
+    monkeypatch.delenv("LLM_GATEWAY_TOKEN", raising=False)
+    assert Settings().gateway_token is None
+
+    monkeypatch.setenv("LLM_GATEWAY_TOKEN", "local-secret")
+    assert Settings().gateway_token == "local-secret"
+
+
+def test_load_settings_reads_example_config_and_environment_token(monkeypatch):
+    monkeypatch.setenv("LLM_GATEWAY_TOKEN", "configured-token")
+
+    settings = load_settings(Path("config/gateway.example.yaml"))
+
+    assert settings.gateway_token == "configured-token"
+    route = settings.resolve_route("glm51-with-gpt55-advisor")
+    assert route.executor.provider == "provider1"
+    assert route.executor.model == "glm-5.1"
+    assert route.advisor.provider == "provider2"
+    assert route.advisor.model == "gpt-5.5"
+    assert settings.ingress.path == "/v1/messages"
+    assert "authorization" in settings.ingress.auth_header_allowlist
+    assert settings.fixtures.enabled is False
+    assert settings.observability.redact_secrets is True

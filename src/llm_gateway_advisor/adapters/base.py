@@ -85,16 +85,25 @@ class AdapterStreamEvent:
     raw_event_ref: str | None = None
 
 
-@dataclass(frozen=True, slots=True)
-class AdapterError:
+class AdapterError(Exception):
     """Client-safe normalized provider error."""
 
-    kind: str
-    status_code: int
-    retryable: bool
-    message: str
-    provider_code: str | None = None
-    raw_error_ref: str | None = None
+    def __init__(
+        self,
+        kind: str,
+        status_code: int,
+        retryable: bool,
+        message: str,
+        provider_code: str | None = None,
+        raw_error_ref: str | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.kind = kind
+        self.status_code = status_code
+        self.retryable = retryable
+        self.message = message
+        self.provider_code = provider_code
+        self.raw_error_ref = raw_error_ref
 
 
 @runtime_checkable

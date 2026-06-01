@@ -10,7 +10,7 @@ Last updated: 2026-05-29
 2. 先完成 Claude Code + Anthropic Messages 的窄路径闭环，再扩 provider 广度。
 3. 先保证可测性与可观测性，再讨论大范围兼容。
 
-## Phase 0 - Planning / Protocol Spike
+## Phase 0: Planning / Protocol Spike
 
 ### Goals
 
@@ -38,7 +38,7 @@ Last updated: 2026-05-29
 - 可以描述 advisor orchestration 对 SSE event ordering 的约束。
 - 能说明候选技术栈是否继续推进，或需要替代方案。
 
-## Phase 1 - Anthropic Messages Gateway Skeleton
+## Phase 1: Anthropic Messages Gateway Skeleton
 
 ### Goals
 
@@ -65,7 +65,7 @@ Last updated: 2026-05-29
 - fake provider 测试可在本地稳定重放。
 - ingress 与 adapter boundary 已分离。
 
-## Phase 2 - Streaming + Advisor Orchestration MVP
+## Phase 2: Streaming + Advisor Orchestration MVP
 
 ### Goals
 
@@ -91,7 +91,7 @@ Last updated: 2026-05-29
 - executor stream 暂停与恢复后事件顺序仍可被客户端正确消费。
 - golden tests 能覆盖关键 happy path 与主要边界。
 
-## Phase 3 - Multi-turn Ledger + Provider Adapters
+## Phase 3: Multi-turn Ledger + Provider Adapters
 
 ### Goals
 
@@ -118,7 +118,7 @@ Last updated: 2026-05-29
 - 至少两个 adapter 路径具备受控接入能力。
 - usage/cost 数据可跨 executor/advisor 聚合。
 
-## Phase 4 - Hardening + Claude Code Acceptance
+## Phase 4: Hardening + Claude Code Acceptance
 
 ### Goals
 
@@ -145,7 +145,7 @@ Last updated: 2026-05-29
 - Claude Code 可以按文档完成 smoke path。
 - 主要错误路径具备可诊断日志与一致响应。
 
-## Phase 5 - Post-v1 Expansion
+## Phase 5: Post-v1 Expansion
 
 ### Goals
 

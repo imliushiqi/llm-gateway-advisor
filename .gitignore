@@ -1,0 +1,7 @@
+# Local Claude Code artifacts
+.claude/node_modules/
+.claude/worktrees/
+
+# Python bytecode caches
+__pycache__/
+*.py[cod]

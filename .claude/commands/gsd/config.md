@@ -32,9 +32,9 @@ Mode routing:
 </routing>
 
 <execution_context>
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/workflows/settings.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/workflows/settings-advanced.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/workflows/settings-integrations.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/workflows/settings.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/workflows/settings-advanced.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/workflows/settings-integrations.md
 </execution_context>
 
 <context>

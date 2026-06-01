@@ -19,8 +19,8 @@ Routes to the profile-user workflow which orchestrates the full flow: consent ga
 </objective>
 
 <execution_context>
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/workflows/profile-user.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/references/ui-brand.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/workflows/profile-user.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/references/ui-brand.md
 </execution_context>
 
 <context>

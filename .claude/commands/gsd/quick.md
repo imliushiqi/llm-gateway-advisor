@@ -40,7 +40,7 @@ Granular flags are composable: `--discuss --research --validate` gives the same 
 </objective>
 
 <execution_context>
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/workflows/quick.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/workflows/quick.md
 </execution_context>
 
 <context>

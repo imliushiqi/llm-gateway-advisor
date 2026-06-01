@@ -21,7 +21,7 @@ and optionally applies labels or closes non-compliant submissions.
 </objective>
 
 <execution_context>
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/workflows/inbox.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/workflows/inbox.md
 </execution_context>
 
 <context>

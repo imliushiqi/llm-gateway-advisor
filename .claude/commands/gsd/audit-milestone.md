@@ -18,7 +18,7 @@ Verify milestone achieved its definition of done. Check requirements coverage, c
 </objective>
 
 <execution_context>
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/workflows/audit-milestone.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/workflows/audit-milestone.md
 </execution_context>
 
 <context>

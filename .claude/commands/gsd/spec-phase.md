@@ -29,8 +29,8 @@ Clarify phase requirements through structured Socratic questioning with quantita
 </objective>
 
 <execution_context>
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/workflows/spec-phase.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/templates/spec.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/workflows/spec-phase.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/templates/spec.md
 </execution_context>
 
 <runtime_note>

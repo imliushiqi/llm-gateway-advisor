@@ -19,8 +19,8 @@ Output: {phase_num}-UI-REVIEW.md
 </objective>
 
 <execution_context>
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/workflows/ui-review.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/references/ui-brand.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/workflows/ui-review.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/references/ui-brand.md
 </execution_context>
 
 <context>

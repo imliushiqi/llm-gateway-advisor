@@ -25,10 +25,10 @@ Replaces gsd-plan-phase's internal gsd-plan-checker with external AI reviewers (
 </objective>
 
 <execution_context>
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/workflows/plan-review-convergence.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/references/revision-loop.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/references/gates.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/references/agent-contracts.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/workflows/plan-review-convergence.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/references/revision-loop.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/references/gates.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/references/agent-contracts.md
 </execution_context>
 
 <runtime_note>

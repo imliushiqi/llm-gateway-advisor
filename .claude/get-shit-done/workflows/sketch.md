@@ -11,10 +11,10 @@ Supports two modes:
 <required_reading>
 Read all files referenced by the invoking prompt's execution_context before starting.
 
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/references/sketch-theme-system.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/references/sketch-variant-patterns.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/references/sketch-interactivity.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/references/sketch-tooling.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/references/sketch-theme-system.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/references/sketch-variant-patterns.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/references/sketch-interactivity.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/references/sketch-tooling.md
 </required_reading>
 
 <process>

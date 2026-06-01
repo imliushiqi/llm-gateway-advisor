@@ -3,7 +3,7 @@ Retroactive 6-pillar visual audit of implemented frontend code. Standalone comma
 </purpose>
 
 <required_reading>
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/references/ui-brand.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/references/ui-brand.md
 </required_reading>
 
 <available_agent_types>
@@ -73,7 +73,7 @@ Build file list for auditor:
 Build prompt:
 
 ```markdown
-Read /home/seven/data/coding/projects/seven/advisor/.claude/agents/gsd-ui-auditor.md for instructions.
+Read /home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/agents/gsd-ui-auditor.md for instructions.
 
 <objective>
 Conduct 6-pillar visual audit of Phase {phase_number}: {phase_name}

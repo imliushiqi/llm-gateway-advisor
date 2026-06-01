@@ -31,10 +31,10 @@ Mode routing:
 </routing>
 
 <execution_context>
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/workflows/add-phase.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/workflows/insert-phase.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/workflows/remove-phase.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/workflows/edit-phase.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/workflows/add-phase.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/workflows/insert-phase.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/workflows/remove-phase.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/workflows/edit-phase.md
 </execution_context>
 
 <context>

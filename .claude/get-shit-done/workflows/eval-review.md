@@ -5,7 +5,7 @@ Use after /gsd:execute-phase to verify that the evaluation strategy from AI-SPEC
 </purpose>
 
 <required_reading>
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/references/ai-evals.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/references/ai-evals.md
 </required_reading>
 
 <process>
@@ -78,7 +78,7 @@ Build file list for auditor:
 Build prompt:
 
 ```markdown
-Read /home/seven/data/coding/projects/seven/advisor/.claude/agents/gsd-eval-auditor.md for instructions.
+Read /home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/agents/gsd-eval-auditor.md for instructions.
 
 <objective>
 Conduct evaluation coverage audit of Phase {phase_number}: {phase_name}

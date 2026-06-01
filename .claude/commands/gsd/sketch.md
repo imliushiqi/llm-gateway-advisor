@@ -30,13 +30,13 @@ Does not require prior new-project setup — auto-creates `.planning/sketches/` 
 </objective>
 
 <execution_context>
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/workflows/sketch.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/workflows/sketch-wrap-up.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/references/ui-brand.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/references/sketch-theme-system.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/references/sketch-interactivity.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/references/sketch-tooling.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/references/sketch-variant-patterns.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/workflows/sketch.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/workflows/sketch-wrap-up.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/references/ui-brand.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/references/sketch-theme-system.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/references/sketch-interactivity.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/references/sketch-tooling.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/references/sketch-variant-patterns.md
 </execution_context>
 
 <runtime_note>

@@ -21,9 +21,9 @@ Three modes:
 </objective>
 
 <execution_context>
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/workflows/undo.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/references/ui-brand.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/references/gate-prompts.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/workflows/undo.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/references/ui-brand.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/references/gate-prompts.md
 </execution_context>
 
 <context>

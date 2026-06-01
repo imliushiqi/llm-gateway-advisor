@@ -36,12 +36,12 @@ Mode routing:
 </routing>
 
 <execution_context>
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/workflows/add-todo.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/workflows/note.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/workflows/add-backlog.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/workflows/plant-seed.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/workflows/check-todos.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/references/ui-brand.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/workflows/add-todo.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/workflows/note.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/workflows/add-backlog.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/workflows/plant-seed.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/workflows/check-todos.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/references/ui-brand.md
 </execution_context>
 
 <context>

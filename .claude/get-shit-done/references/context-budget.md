@@ -69,7 +69,7 @@ Each item disabled removes its schema from every subsequent turn for the rest of
 
 ### How to toggle
 
-The keys live in `.claude/settings.json` (project) or `/home/seven/data/coding/projects/seven/advisor/.claude/settings.json` (global) — **not** in `.planning/config.json`:
+The keys live in `.claude/settings.json` (project) or `/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/settings.json` (global) — **not** in `.planning/config.json`:
 
 ```json
 {

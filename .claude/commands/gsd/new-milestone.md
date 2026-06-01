@@ -26,11 +26,11 @@ Brownfield equivalent of new-project. Project exists, PROJECT.md has history. Ga
 </objective>
 
 <execution_context>
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/workflows/new-milestone.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/references/questioning.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/references/ui-brand.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/templates/project.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/templates/requirements.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/workflows/new-milestone.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/references/questioning.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/references/ui-brand.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/templates/project.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/templates/requirements.md
 </execution_context>
 
 <context>

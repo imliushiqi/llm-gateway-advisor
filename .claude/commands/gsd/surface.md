@@ -10,7 +10,7 @@ requires: [config, update]
 ---
 
 <objective>
-Manage the runtime skill surface without reinstall. Reads/writes `/home/seven/data/coding/projects/seven/advisor/.claude/skills/.gsd-surface.json`
+Manage the runtime skill surface without reinstall. Reads/writes `/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/skills/.gsd-surface.json`
 (sibling to `.gsd-profile`) and re-stages the active commands/gsd directory in place.
 
 Sub-commands: list · status · profile · disable · enable · reset
@@ -104,11 +104,11 @@ Valid cluster names: `core_loop`, `audit_review`, `milestone`, `research_ideate`
 
 ```bash
 # Claude Code
-RUNTIME_CONFIG_DIR=/home/seven/data/coding/projects/seven/advisor/.claude/skills
+RUNTIME_CONFIG_DIR=/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/skills
 
 # Resolve commandsDir and agentsDir
-COMMANDS_DIR=/home/seven/data/coding/projects/seven/advisor/.claude/commands/gsd
-AGENTS_DIR=/home/seven/data/coding/projects/seven/advisor/.claude/agents
+COMMANDS_DIR=/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/commands/gsd
+AGENTS_DIR=/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/agents
 ```
 
 All paths can be overridden by reading the `CLAUDE_CONFIG_DIR` env var if set.
@@ -122,8 +122,8 @@ All paths can be overridden by reading the `CLAUDE_CONFIG_DIR` env var if set.
 - Missing `surface.cjs` → prompt: "Run `npm i -g get-shit-done` to reinstall GSD."
 
 <execution_context>
-Surface state file: `/home/seven/data/coding/projects/seven/advisor/.claude/skills/.gsd-surface.json`
-Install profile marker: `/home/seven/data/coding/projects/seven/advisor/.claude/skills/.gsd-profile`
-Engine module: `/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/bin/lib/surface.cjs`
-Cluster definitions: `/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/bin/lib/clusters.cjs`
+Surface state file: `/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/skills/.gsd-surface.json`
+Install profile marker: `/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/skills/.gsd-profile`
+Engine module: `/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/bin/lib/surface.cjs`
+Cluster definitions: `/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/bin/lib/clusters.cjs`
 </execution_context>

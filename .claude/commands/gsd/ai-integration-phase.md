@@ -22,9 +22,9 @@ Flow: Select Framework → Research Docs → Research Domain → Design Eval Str
 </objective>
 
 <execution_context>
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/workflows/ai-integration-phase.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/references/ai-frameworks.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/references/ai-evals.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/workflows/ai-integration-phase.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/references/ai-frameworks.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/references/ai-evals.md
 </execution_context>
 
 <context>

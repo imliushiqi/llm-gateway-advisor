@@ -17,7 +17,7 @@ Extract structured learnings from completed phase artifacts (PLAN.md, SUMMARY.md
 </objective>
 
 <execution_context>
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/workflows/extract-learnings.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/workflows/extract-learnings.md
 </execution_context>
 
-Execute the extract-learnings workflow from @/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/workflows/extract-learnings.md end-to-end.
+Execute the extract-learnings workflow from @/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/workflows/extract-learnings.md end-to-end.

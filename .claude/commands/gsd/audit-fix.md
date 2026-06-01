@@ -26,7 +26,7 @@ Flags:
 </objective>
 
 <execution_context>
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/workflows/audit-fix.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/workflows/audit-fix.md
 </execution_context>
 
 <process>

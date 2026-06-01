@@ -11,7 +11,7 @@ Instantly restore full project context so "Where were we?" has an immediate, com
 </purpose>
 
 <required_reading>
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/references/continuation-format.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/references/continuation-format.md
 </required_reading>
 
 <process>

@@ -29,10 +29,10 @@ Mode routing:
 </routing>
 
 <execution_context>
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/workflows/new-workspace.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/workflows/list-workspaces.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/workflows/remove-workspace.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/references/ui-brand.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/workflows/new-workspace.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/workflows/list-workspaces.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/workflows/remove-workspace.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/references/ui-brand.md
 </execution_context>
 
 <context>

@@ -34,11 +34,11 @@ Initialize a new project through unified flow: questioning → research (optiona
 </objective>
 
 <execution_context>
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/workflows/new-project.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/references/questioning.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/references/ui-brand.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/templates/project.md
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/templates/requirements.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/workflows/new-project.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/references/questioning.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/references/ui-brand.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/templates/project.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/templates/requirements.md
 </execution_context>
 
 <process>

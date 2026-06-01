@@ -19,7 +19,7 @@ Accepts an optional topic argument: `/gsd:explore authentication strategy`
 </objective>
 
 <execution_context>
-@/home/seven/data/coding/projects/seven/advisor/.claude/get-shit-done/workflows/explore.md
+@/home/seven/data/coding/projects/seven/llm-gateway-advisor/.claude/get-shit-done/workflows/explore.md
 </execution_context>
 
 <process>

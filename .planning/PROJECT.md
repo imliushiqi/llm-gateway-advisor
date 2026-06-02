@@ -1,6 +1,6 @@
 # PROJECT
 
-Last updated: 2026-05-29
+Last updated: 2026-06-02
 
 ## What This Is
 
@@ -88,13 +88,13 @@ v1 的产品定位不是 generic LLM proxy，而是一个以 advisor orchestrati
 
 ### 当前阶段
 
-项目仍处于 new-project 初始化与 coarse roadmap 阶段，重点是收敛需求、边界与验收路径，而不是承诺已完成的实现。
+Phase 2 (streaming + advisor orchestration MVP) 已完成 — 实现了 SSE streaming pass-through、advisor hold/resume state machine、golden contract tests。
 
 ### 下一步演化
 
-- Phase 0：协议与 streaming spike，收敛 contract 与接口。
-- Phase 1：Anthropic Messages gateway skeleton。
-- Phase 2：streaming + advisor orchestration MVP。
+- Phase 0：协议与 streaming spike，收敛 contract 与接口。✓
+- Phase 1：Anthropic Messages gateway skeleton。✓
+- Phase 2：streaming + advisor orchestration MVP。✓
 - Phase 3：multi-turn ledger + provider adapters。
 - Phase 4：hardening + Claude Code acceptance。
 - Phase 5：post-v1 expansion。

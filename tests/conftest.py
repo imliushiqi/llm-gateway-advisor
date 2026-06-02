@@ -12,6 +12,7 @@ from llm_gateway_advisor.config.settings import ProviderEndpoint, RouteConfig, S
 
 
 FIXTURE_DIR = Path(__file__).parent / "fixtures" / "messages"
+STREAMING_FIXTURE_DIR = Path(__file__).parent / "fixtures" / "streaming"
 MODEL_ALIAS = "glm51-with-gpt55-advisor"
 
 
@@ -77,3 +78,23 @@ def authed_client(authed_settings: Settings, fake_adapter: FakeProviderAdapter) 
 def provider_error_client(settings: Settings, provider_error_adapter: FakeProviderAdapter) -> TestClient:
     app = create_app(settings=settings, adapters={"fake": provider_error_adapter})
     return TestClient(app)
+
+
+@pytest.fixture
+def streaming_fixture_dir() -> Path:
+    return STREAMING_FIXTURE_DIR
+
+
+@pytest.fixture
+def streaming_text_adapter(streaming_fixture_dir: Path) -> FakeProviderAdapter:
+    return FakeProviderAdapter(fixture_dir=streaming_fixture_dir, fixture_id="stream_text_minimal")
+
+
+@pytest.fixture
+def streaming_hold_adapter(streaming_fixture_dir: Path) -> FakeProviderAdapter:
+    return FakeProviderAdapter(fixture_dir=streaming_fixture_dir, fixture_id="stream_tool_use_advisor_hold")
+
+
+@pytest.fixture
+def streaming_failure_adapter(streaming_fixture_dir: Path) -> FakeProviderAdapter:
+    return FakeProviderAdapter(fixture_dir=streaming_fixture_dir, fixture_id="stream_advisor_failure")

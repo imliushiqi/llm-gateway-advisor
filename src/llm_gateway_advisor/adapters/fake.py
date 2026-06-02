@@ -36,8 +36,8 @@ class FakeProviderAdapter:
     async def capabilities(self) -> AdapterCapabilities:
         return AdapterCapabilities(
             supports_non_streaming_messages=True,
-            supports_streaming_messages=False,
-            supports_tool_use_blocks=False,
+            supports_streaming_messages=True,
+            supports_tool_use_blocks=True,
             supports_usage_metadata=True,
             supports_error_normalization=True,
             provider_family="fake",
@@ -58,9 +58,35 @@ class FakeProviderAdapter:
             raise self.normalize_error(ValueError("fixture missing response"))
         return self._response_from_raw(raw_response, request)
 
-    def stream(self, request: AdapterMessageRequest) -> AsyncIterator[AdapterStreamEvent]:
+    async def stream(self, request: AdapterMessageRequest) -> AsyncIterator[AdapterStreamEvent]:
+        """Replay streaming events from the selected fixture."""
+
         del request
-        raise NotImplementedError("fake provider streaming is not implemented in Phase 1")
+        fixture = self._load_fixture()
+        behavior = fixture.get("provider_behavior")
+        if not isinstance(behavior, Mapping):
+            raise self.normalize_error(ValueError("fixture missing provider_behavior"))
+        stream_events = behavior.get("stream_events")
+        if not isinstance(stream_events, list):
+            raise self.normalize_error(ValueError("fixture missing stream_events"))
+        for raw_event in stream_events:
+            if not isinstance(raw_event, Mapping):
+                raise self.normalize_error(ValueError("fixture stream event must be an object"))
+            event_name = raw_event.get("event")
+            data = raw_event.get("data")
+            if not isinstance(event_name, str) or not isinstance(data, Mapping):
+                raise self.normalize_error(ValueError("fixture stream event missing event or data"))
+            yield AdapterStreamEvent(
+                event_type=event_name,
+                message_id=data.get("message_id") if isinstance(data.get("message_id"), str) else None,
+                block_index=data.get("block_index") if isinstance(data.get("block_index"), int) else None,
+                block_type=data.get("block_type") if isinstance(data.get("block_type"), str) else None,
+                delta=data,
+                tool_use_id=data.get("tool_use_id") if isinstance(data.get("tool_use_id"), str) else None,
+                stop_reason=data.get("stop_reason") if isinstance(data.get("stop_reason"), str) else None,
+                usage=self.extract_usage(data.get("usage")),
+                raw_event_ref=f"{self.fixture_id}:{raw_event.get('seq')}",
+            )
 
     def extract_usage(self, raw: object) -> AdapterUsage:
         if not isinstance(raw, Mapping):

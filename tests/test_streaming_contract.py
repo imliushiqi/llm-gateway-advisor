@@ -1,0 +1,149 @@
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from fastapi.testclient import TestClient
+
+
+def _parse_sse(body: str) -> list[tuple[str, dict[str, Any]]]:
+    frames: list[tuple[str, dict[str, Any]]] = []
+    for frame in body.strip().split("\n\n"):
+        if not frame:
+            continue
+        event_name: str | None = None
+        data_lines: list[str] = []
+        for line in frame.splitlines():
+            if line.startswith("event: "):
+                event_name = line.removeprefix("event: ")
+            elif line.startswith("data: "):
+                data_lines.append(line.removeprefix("data: "))
+        if event_name is not None:
+            frames.append((event_name, json.loads("\n".join(data_lines))))
+    return frames
+
+
+def _stream_events(client: TestClient, fixture: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+    with client.stream(
+        fixture["input"]["method"],
+        fixture["input"]["path"],
+        json=fixture["input"]["body"],
+    ) as response:
+        assert response.status_code == 200
+        assert "text/event-stream" in response.headers["content-type"]
+        return _parse_sse(response.read().decode())
+
+
+def _payload(events: list[tuple[str, dict[str, Any]]], event_name: str, *, block_type: str | None = None) -> dict[str, Any]:
+    for name, data in events:
+        if name != event_name:
+            continue
+        if block_type is None or data.get("block_type") == block_type:
+            return data
+    raise AssertionError(f"missing event {event_name} block_type={block_type}")
+
+
+def test_streaming_text_pass_through_returns_sse_events(
+    streaming_client_factory,
+    streaming_text_fixture: dict[str, Any],
+) -> None:
+    events = _stream_events(streaming_client_factory("stream_text_minimal"), streaming_text_fixture)
+
+    assert [name for name, _ in events] == [entry["event"] for entry in streaming_text_fixture["expected_stream"]]
+    assert [name for name, _ in events] == [
+        "message_start",
+        "content_block_start",
+        "content_block_delta",
+        "content_block_delta",
+        "content_block_stop",
+        "message_delta",
+        "message_stop",
+    ]
+
+
+def test_streaming_text_event_ordering_invariants(
+    streaming_client_factory,
+    streaming_text_fixture: dict[str, Any],
+) -> None:
+    events = _stream_events(streaming_client_factory("stream_text_minimal"), streaming_text_fixture)
+    names = [name for name, _ in events]
+
+    assert names[0] == "message_start"
+    assert names[-1] == "message_stop"
+    assert names.index("content_block_start") < names.index("content_block_delta")
+    assert names.index("content_block_delta") < names.index("content_block_stop")
+    assert names.index("message_delta") < names.index("message_stop")
+
+
+def test_streaming_advisor_hold_resume_produces_tool_result(
+    streaming_client_factory,
+    streaming_hold_fixture: dict[str, Any],
+) -> None:
+    events = _stream_events(streaming_client_factory("stream_tool_use_advisor_hold"), streaming_hold_fixture)
+    names = [name for name, _ in events]
+    tool_use_index = next(
+        index for index, (name, data) in enumerate(events) if name == "content_block_start" and data.get("block_type") == "tool_use"
+    )
+    tool_stop_index = next(
+        index for index, (name, data) in enumerate(events) if name == "content_block_stop" and data.get("index") == events[tool_use_index][1]["index"]
+    )
+    result_index = next(
+        index for index, (name, data) in enumerate(events) if name == "content_block_start" and data.get("block_type") == "tool_result"
+    )
+    resumed_text_index = next(
+        index
+        for index, (name, data) in enumerate(events)
+        if index > result_index and name == "content_block_start" and data.get("block_type") == "text"
+    )
+
+    assert _payload(events, "content_block_start", block_type="tool_use")["delta"]["tool_name"] == "advisor"
+    assert tool_stop_index < result_index < resumed_text_index
+    assert names[-1] == "message_stop"
+
+
+def test_streaming_advisor_result_references_correct_tool_use_id(
+    streaming_client_factory,
+    streaming_hold_fixture: dict[str, Any],
+) -> None:
+    events = _stream_events(streaming_client_factory("stream_tool_use_advisor_hold"), streaming_hold_fixture)
+
+    tool_use = _payload(events, "content_block_start", block_type="tool_use")
+    tool_result = _payload(events, "content_block_start", block_type="tool_result")
+
+    assert tool_result["tool_use_id"] == tool_use["tool_use_id"]
+    assert tool_result["delta"]["tool_use_id"] == tool_use["tool_use_id"]
+
+
+def test_streaming_advisor_block_indices_are_sequential(
+    streaming_client_factory,
+    streaming_hold_fixture: dict[str, Any],
+) -> None:
+    events = _stream_events(streaming_client_factory("stream_tool_use_advisor_hold"), streaming_hold_fixture)
+
+    block_indices = [data["index"] for name, data in events if name == "content_block_start"]
+
+    assert block_indices == list(range(len(block_indices)))
+
+
+def test_streaming_no_internal_markers_emitted_to_client(
+    streaming_client_factory,
+    streaming_hold_fixture: dict[str, Any],
+) -> None:
+    events = _stream_events(streaming_client_factory("stream_tool_use_advisor_hold"), streaming_hold_fixture)
+
+    assert {"advisor_hold", "advisor_result_injected", "executor_resume"}.isdisjoint({name for name, _ in events})
+
+
+def test_streaming_advisor_failure_injects_error_result(
+    streaming_client_factory,
+    streaming_failure_fixture: dict[str, Any],
+) -> None:
+    events = _stream_events(
+        streaming_client_factory("stream_advisor_failure", advisor_fixture_id="provider_error_normalized"),
+        streaming_failure_fixture,
+    )
+
+    tool_result = _payload(events, "content_block_start", block_type="tool_result")
+
+    assert tool_result["delta"]["is_error"] is True
+    assert events[-1][0] == "message_stop"

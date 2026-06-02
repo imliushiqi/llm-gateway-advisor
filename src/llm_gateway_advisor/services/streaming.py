@@ -85,10 +85,17 @@ def _extract_input_json_delta(event: AdapterStreamEvent) -> str:
         return ""
     if "partial_json" in event.delta:
         return str(event.delta.get("partial_json") or "")
+    partial_input = event.delta.get("partial_input")
+    if isinstance(partial_input, dict):
+        return json.dumps(partial_input)
     nested = event.delta.get("delta")
     if isinstance(nested, dict):
         return str(nested.get("partial_json") or "")
     return ""
+
+
+def _is_internal_marker(event: AdapterStreamEvent) -> bool:
+    return event.event_type in {"advisor_hold", "advisor_result_injected", "executor_resume"}
 
 
 def _tool_result_events(invocation: AdvisorToolBlock, response: AdapterMessageResponse | None, error: Exception | None) -> list[AdapterStreamEvent]:
@@ -136,6 +143,8 @@ async def orchestrate_stream(
     request_id = _request_id_from_builder(advisor_request_builder)
 
     async for original_event in executor_stream:
+        if _is_internal_marker(original_event):
+            continue
         event = _remap_event(original_event, injected_block_count)
 
         if state is AdvisorState.STREAMING:
@@ -144,7 +153,10 @@ async def orchestrate_stream(
                 event.event_type == "content_block_start"
                 and event.block_type == "tool_use"
                 and event.delta is not None
-                and event.delta.get("name") == advisor_tool_name
+                and (
+                    event.delta.get("name") == advisor_tool_name
+                    or event.delta.get("tool_name") == advisor_tool_name
+                )
                 and event.tool_use_id is not None
                 and event.block_index is not None
             ):
@@ -158,7 +170,9 @@ async def orchestrate_stream(
 
         if state is AdvisorState.ADVISOR_ACCUMULATING:
             yield event
-            if invocation is not None and _extract_delta_type(event) == "input_json_delta":
+            if invocation is not None and (
+                _extract_delta_type(event) == "input_json_delta" or event.delta and "partial_input" in event.delta
+            ):
                 invocation.partial_json += _extract_input_json_delta(event)
             if invocation is not None and event.event_type == "content_block_stop" and event.block_index == invocation.block_index:
                 state = AdvisorState.ADVISOR_HOLD

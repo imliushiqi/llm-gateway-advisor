@@ -11,6 +11,14 @@ from llm_gateway_advisor.app import create_app
 from llm_gateway_advisor.config.settings import ProviderEndpoint, RouteConfig, Settings
 
 
+def _load_fixture(fixture_dir: Path, fixture_id: str) -> dict:
+    for path in sorted(fixture_dir.glob("*.json")):
+        data = json.loads(path.read_text())
+        if data.get("fixture_id") == fixture_id:
+            return data
+    raise AssertionError(f"fixture_id not found: {fixture_id}")
+
+
 FIXTURE_DIR = Path(__file__).parent / "fixtures" / "messages"
 STREAMING_FIXTURE_DIR = Path(__file__).parent / "fixtures" / "streaming"
 MODEL_ALIAS = "glm51-with-gpt55-advisor"
@@ -98,3 +106,39 @@ def streaming_hold_adapter(streaming_fixture_dir: Path) -> FakeProviderAdapter:
 @pytest.fixture
 def streaming_failure_adapter(streaming_fixture_dir: Path) -> FakeProviderAdapter:
     return FakeProviderAdapter(fixture_dir=streaming_fixture_dir, fixture_id="stream_advisor_failure")
+
+
+@pytest.fixture
+def streaming_client_factory(settings: Settings, streaming_fixture_dir: Path, message_fixture_dir: Path):
+    def build(executor_fixture_id: str, advisor_fixture_id: str = "non_stream_text_minimal") -> TestClient:
+        executor = FakeProviderAdapter(
+            fixture_dir=streaming_fixture_dir,
+            fixture_id=executor_fixture_id,
+            provider_name="fake-executor",
+        )
+        advisor = FakeProviderAdapter(
+            fixture_dir=message_fixture_dir,
+            fixture_id=advisor_fixture_id,
+            provider_name="fake-advisor",
+        )
+        app = create_app(settings=settings, adapters={"fake": executor, "fake-advisor": advisor})
+        route = settings.routes[MODEL_ALIAS]
+        route.advisor.provider = "fake-advisor"
+        return TestClient(app)
+
+    return build
+
+
+@pytest.fixture
+def streaming_text_fixture(streaming_fixture_dir: Path) -> dict:
+    return _load_fixture(streaming_fixture_dir, "stream_text_minimal")
+
+
+@pytest.fixture
+def streaming_hold_fixture(streaming_fixture_dir: Path) -> dict:
+    return _load_fixture(streaming_fixture_dir, "stream_tool_use_advisor_hold")
+
+
+@pytest.fixture
+def streaming_failure_fixture(streaming_fixture_dir: Path) -> dict:
+    return _load_fixture(streaming_fixture_dir, "stream_advisor_failure")

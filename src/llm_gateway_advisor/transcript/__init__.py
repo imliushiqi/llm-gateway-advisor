@@ -11,6 +11,7 @@ from llm_gateway_advisor.transcript.models import (
     CanonicalUsage,
     CorrelationId,
 )
+from llm_gateway_advisor.transcript.validation import TranscriptValidationError, validate_advisor_history
 
 __all__ = [
     "CanonicalContentBlock",
@@ -18,6 +19,8 @@ __all__ = [
     "CanonicalTranscript",
     "CanonicalUsage",
     "CorrelationId",
+    "TranscriptValidationError",
     "build_transcript_from_messages",
     "transcript_to_adapter_request",
+    "validate_advisor_history",
 ]

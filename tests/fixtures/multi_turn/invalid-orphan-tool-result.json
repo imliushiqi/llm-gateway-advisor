@@ -1,0 +1,16 @@
+{
+  "session_id": "client-session-orphan",
+  "messages": [
+    {
+      "id": "msg_user_orphan",
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_missing",
+          "content": [{"type": "text", "text": "There was no matching tool_use."}]
+        }
+      ]
+    }
+  ]
+}

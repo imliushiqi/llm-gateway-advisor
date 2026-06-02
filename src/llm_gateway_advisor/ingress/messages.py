@@ -263,6 +263,7 @@ def _create_streaming_response(
             executor_adapter.stream(executor_request),
             advisor_adapter,
             advisor_request_builder,
+            stream_timeout_seconds=settings.ingress.stream_timeout_seconds,
         ):
             yield _render_sse(ServerSentEvent(event=event.event_type, data=_stream_event_payload(event)))
 

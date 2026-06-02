@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass
@@ -9,11 +10,9 @@ from enum import Enum, auto
 from typing import Any
 
 from llm_gateway_advisor.adapters.base import (
-    AdapterContentBlock,
     AdapterMessageRequest,
     AdapterMessageResponse,
     AdapterStreamEvent,
-    AdapterUsage,
     ProviderAdapter,
 )
 from llm_gateway_advisor.observability.logging import (
@@ -98,6 +97,18 @@ def _is_internal_marker(event: AdapterStreamEvent) -> bool:
     return event.event_type in {"advisor_hold", "advisor_result_injected", "executor_resume"}
 
 
+async def _next_stream_event(
+    iterator: AsyncIterator[AdapterStreamEvent],
+    stream_timeout_seconds: float | None,
+) -> AdapterStreamEvent | None:
+    try:
+        if stream_timeout_seconds is None:
+            return await anext(iterator)
+        return await asyncio.wait_for(anext(iterator), timeout=stream_timeout_seconds)
+    except (StopAsyncIteration, TimeoutError):
+        return None
+
+
 def _tool_result_events(invocation: AdvisorToolBlock, response: AdapterMessageResponse | None, error: Exception | None) -> list[AdapterStreamEvent]:
     is_error = error is not None
     text = "Advisor request failed."
@@ -133,6 +144,8 @@ async def orchestrate_stream(
     advisor_adapter: ProviderAdapter,
     advisor_request_builder: Callable[[AdvisorToolBlock], AdapterMessageRequest],
     advisor_tool_name: str = "advisor",
+    *,
+    stream_timeout_seconds: float | None = None,
 ) -> AsyncIterator[AdapterStreamEvent]:
     """Wrap executor stream with advisor hold/result/resume orchestration."""
 
@@ -142,7 +155,11 @@ async def orchestrate_stream(
     injected_block_count = 0
     request_id = _request_id_from_builder(advisor_request_builder)
 
-    async for original_event in executor_stream:
+    iterator = executor_stream.__aiter__()
+    while True:
+        original_event = await _next_stream_event(iterator, stream_timeout_seconds)
+        if original_event is None:
+            break
         if _is_internal_marker(original_event):
             continue
         event = _remap_event(original_event, injected_block_count)

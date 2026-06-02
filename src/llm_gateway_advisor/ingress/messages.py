@@ -2,16 +2,31 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any, Literal
 from uuid import uuid4
 
 from fastapi import Header, Request
 from fastapi.routing import APIRouter
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from fastapi.sse import EventSourceResponse, ServerSentEvent
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from llm_gateway_advisor.ingress.errors import AUTHENTICATION_ERROR, UNSUPPORTED_FEATURE, GatewayError
+from llm_gateway_advisor.adapters.base import AdapterMessageRequest, AdapterStreamEvent
+from llm_gateway_advisor.ingress.errors import (
+    INVALID_REQUEST_ERROR,
+    PROVIDER_UNAVAILABLE,
+    ROUTE_NOT_FOUND,
+    UNSUPPORTED_FEATURE,
+    AUTHENTICATION_ERROR,
+    GatewayError,
+)
 from llm_gateway_advisor.observability.logging import get_logger, log_event
-from llm_gateway_advisor.services.messages import handle_messages_create
+from llm_gateway_advisor.services.messages import (
+    _message_param_to_mapping,
+    _system_to_provider_value,
+    handle_messages_create,
+)
+from llm_gateway_advisor.services.streaming import AdvisorToolBlock, orchestrate_stream
 
 router = APIRouter()
 
@@ -56,13 +71,6 @@ class MessagesRequest(BaseModel):
     temperature: float | None = None
     stop_sequences: list[str] | None = None
 
-    @field_validator("stream")
-    @classmethod
-    def reject_streaming(cls, value: bool) -> bool:
-        if value:
-            raise ValueError("stream=true is not supported in Phase 1.")
-        return value
-
 
 class MessagesResponse(BaseModel):
     """Minimal Anthropic Messages-compatible non-streaming response."""
@@ -79,6 +87,60 @@ class MessagesResponse(BaseModel):
     usage: TokenUsage
 
 
+def _advisor_tool_definition() -> dict[str, Any]:
+    return {
+        "type": "custom",
+        "name": "advisor",
+        "description": "Consult the advisor model for strategic guidance",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "question": {
+                    "type": "string",
+                    "description": "The question or decision point to consult about",
+                }
+            },
+            "required": ["question"],
+        },
+    }
+
+
+def _render_sse(event: ServerSentEvent) -> str:
+    lines = []
+    if event.event is not None:
+        lines.append(f"event: {event.event}")
+    if event.id is not None:
+        lines.append(f"id: {event.id}")
+    if event.retry is not None:
+        lines.append(f"retry: {event.retry}")
+    data = event.raw_data if event.raw_data is not None else event.data
+    lines.append(f"data: {json.dumps(data, separators=(',', ':'), default=str)}")
+    return "\n".join(lines) + "\n\n"
+
+
+def _stream_event_payload(event: AdapterStreamEvent) -> dict[str, Any]:
+    payload: dict[str, Any] = {"type": event.event_type}
+    if event.message_id is not None:
+        payload["message_id"] = event.message_id
+    if event.block_index is not None:
+        payload["index"] = event.block_index
+    if event.block_type is not None:
+        payload["block_type"] = event.block_type
+    if event.delta is not None:
+        payload["delta"] = dict(event.delta)
+    if event.tool_use_id is not None:
+        payload["tool_use_id"] = event.tool_use_id
+    if event.stop_reason is not None:
+        payload["stop_reason"] = event.stop_reason
+    if event.usage is not None:
+        payload["usage"] = {
+            "input_tokens": event.usage.input_tokens,
+            "output_tokens": event.usage.output_tokens,
+            "total_tokens": event.usage.total_tokens,
+        }
+    return payload
+
+
 def _require_gateway_auth(settings: Any, authorization: str | None, request_id: str) -> None:
     if settings.gateway_token is None:
         return
@@ -92,13 +154,13 @@ def _require_gateway_auth(settings: Any, authorization: str | None, request_id: 
         )
 
 
-@router.post("/v1/messages", response_model=MessagesResponse)
+@router.post("/v1/messages", response_model=None)
 async def create_message(
     raw_body: dict[str, Any],
     request: Request,
     authorization: str | None = Header(default=None, alias="Authorization"),
-) -> MessagesResponse:
-    """Handle non-streaming Messages requests."""
+) -> MessagesResponse | EventSourceResponse:
+    """Handle Messages requests with optional SSE streaming."""
 
     request_id = request.headers.get("x-request-id") or str(uuid4())
     request.state.request_id = request_id
@@ -108,14 +170,8 @@ async def create_message(
 
     try:
         _require_gateway_auth(settings, authorization, request_id)
-        if raw_body.get("stream") is True:
-            raise GatewayError(
-                error_type=UNSUPPORTED_FEATURE,
-                message="stream=true is not supported in Phase 1.",
-                status_code=400,
-                request_id=request_id,
-            )
-        if any(field in raw_body for field in ("tools", "tool_choice", "thinking", "metadata", "service_tier", "output_config")):
+        unsupported_fields = ("tool_choice", "thinking", "metadata", "service_tier", "output_config")
+        if any(field in raw_body for field in unsupported_fields) or (raw_body.get("stream") is not True and "tools" in raw_body):
             raise GatewayError(
                 error_type=UNSUPPORTED_FEATURE,
                 message="Requested feature is not supported in Phase 1.",
@@ -123,15 +179,22 @@ async def create_message(
                 request_id=request_id,
             )
         try:
-            body = MessagesRequest.model_validate(raw_body)
+            validation_body = dict(raw_body)
+            if validation_body.get("stream") is True:
+                validation_body.pop("tools", None)
+            body = MessagesRequest.model_validate(validation_body)
         except ValidationError as exc:
             raise GatewayError(
-                error_type="invalid_request_error",
+                error_type=INVALID_REQUEST_ERROR,
                 message="Request did not match the expected schema.",
                 status_code=400,
                 request_id=request_id,
             ) from exc
         log_event(logger, "request.start", request_id=request_id, route_alias=body.model)
+        if body.stream:
+            response = _create_streaming_response(request_id, body, settings, adapters)
+            log_event(logger, "request.end", request_id=request_id, route_alias=body.model, status_code=200)
+            return response
         response = await handle_messages_create(request_id, body, settings, adapters)
         log_event(logger, "request.end", request_id=request_id, route_alias=body.model, status_code=200)
         return response
@@ -140,3 +203,67 @@ async def create_message(
             exc.request_id = request_id
         log_event(logger, "error", request_id=request_id, error_type=exc.error_type)
         raise
+
+
+def _create_streaming_response(
+    request_id: str,
+    body: MessagesRequest,
+    settings: Any,
+    adapters: dict[str, Any],
+) -> EventSourceResponse:
+    try:
+        route = settings.routes[body.model]
+    except KeyError as exc:
+        raise GatewayError(
+            error_type=ROUTE_NOT_FOUND,
+            message="Unknown model alias.",
+            status_code=400,
+            request_id=request_id,
+        ) from exc
+
+    try:
+        executor_adapter = adapters[route.executor.provider]
+        advisor_adapter = adapters[route.advisor.provider]
+    except KeyError as exc:
+        raise GatewayError(
+            error_type=PROVIDER_UNAVAILABLE,
+            message="Configured provider is unavailable.",
+            status_code=503,
+            request_id=request_id,
+        ) from exc
+
+    executor_request = AdapterMessageRequest(
+        request_id=request_id,
+        client_model_alias=body.model,
+        provider_model=route.executor.model,
+        messages=[_message_param_to_mapping(message) for message in body.messages],
+        system=_system_to_provider_value(body.system),
+        max_tokens=body.max_tokens,
+        stream=True,
+        temperature=body.temperature,
+        stop_sequences=body.stop_sequences,
+        metadata={"tools": [_advisor_tool_definition()]},
+    )
+
+    def advisor_request_builder(invocation: AdvisorToolBlock) -> AdapterMessageRequest:
+        input_value = invocation.complete_input
+        question = input_value.get("question") if isinstance(input_value, dict) else None
+        return AdapterMessageRequest(
+            request_id=request_id,
+            client_model_alias=body.model,
+            provider_model=route.advisor.model,
+            messages=[{"role": "user", "content": str(question or input_value)}],
+            system="Give concise strategic advice for the coding agent. Focus on tradeoffs and next actions.",
+            max_tokens=body.max_tokens,
+            stream=False,
+        )
+
+    async def sse_event_generator() -> Any:
+        async for event in orchestrate_stream(
+            executor_adapter.stream(executor_request),
+            advisor_adapter,
+            advisor_request_builder,
+        ):
+            yield _render_sse(ServerSentEvent(event=event.event_type, data=_stream_event_payload(event)))
+
+    return EventSourceResponse(sse_event_generator())

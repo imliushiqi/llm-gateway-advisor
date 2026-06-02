@@ -77,7 +77,7 @@ Last updated: 2026-06-02
 
 Plans:
 
-- [ ] 02-01-PLAN.md -- Streaming fixtures and fake adapter replay infrastructure
+- [x] 02-01-PLAN.md -- Streaming fixtures and fake adapter replay infrastructure
 - [ ] 02-02-PLAN.md -- Core streaming service with advisor orchestration state machine and SSE ingress branch
 - [ ] 02-03-PLAN.md -- Golden contract tests for SSE streaming and advisor orchestration
 

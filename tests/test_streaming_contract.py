@@ -1,9 +1,15 @@
 from __future__ import annotations
 
+import asyncio
 import json
+import time
 from typing import Any
 
 from fastapi.testclient import TestClient
+
+from llm_gateway_advisor.adapters.base import AdapterStreamEvent
+from llm_gateway_advisor.config.settings import Settings
+from llm_gateway_advisor.services.streaming import orchestrate_stream
 
 
 def _parse_sse(body: str) -> list[tuple[str, dict[str, Any]]]:
@@ -41,6 +47,33 @@ def _payload(events: list[tuple[str, dict[str, Any]]], event_name: str, *, block
         if block_type is None or data.get("block_type") == block_type:
             return data
     raise AssertionError(f"missing event {event_name} block_type={block_type}")
+
+
+def test_streaming_resource_timeout_stops_stalled_executor_stream() -> None:
+    async def stalled_executor_stream():
+        await asyncio.sleep(10)
+        yield AdapterStreamEvent(event_type="message_stop")
+
+    async def collect_events() -> list[AdapterStreamEvent]:
+        events: list[AdapterStreamEvent] = []
+        async for event in orchestrate_stream(
+            stalled_executor_stream(),
+            advisor_adapter=None,  # type: ignore[arg-type]
+            advisor_request_builder=lambda invocation: None,  # type: ignore[return-value]
+            stream_timeout_seconds=0.01,
+        ):
+            events.append(event)
+        return events
+
+    started_at = time.monotonic()
+    events = asyncio.run(collect_events())
+
+    assert events == []
+    assert time.monotonic() - started_at < 1
+
+
+def test_streaming_resource_timeout_has_positive_ingress_default() -> None:
+    assert Settings().ingress.stream_timeout_seconds > 0
 
 
 def test_streaming_text_pass_through_returns_sse_events(

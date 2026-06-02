@@ -1,0 +1,42 @@
+{
+  "session_id": "client-session-123",
+  "messages": [
+    {
+      "id": "msg_user_1",
+      "role": "user",
+      "content": [
+        {"type": "text", "text": "Review this patch for risk."}
+      ],
+      "provider_metadata": {"client_request_id": "req_client_1"}
+    },
+    {
+      "id": "msg_executor_1",
+      "role": "assistant",
+      "content": [
+        {"type": "text", "text": "I will ask the advisor."},
+        {
+          "type": "tool_use",
+          "id": "block_tool_1",
+          "name": "advisor",
+          "tool_use_id": "toolu_advisor_1",
+          "input": {"question": "What risk should I check?"}
+        }
+      ],
+      "stop_reason": "tool_use",
+      "usage": {"input_tokens": 15, "output_tokens": 9, "raw_provider_usage": {"cache_read_input_tokens": 2}},
+      "provider_metadata": {"provider": "fake", "model": "executor-model"}
+    },
+    {
+      "id": "msg_user_2",
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_advisor_1",
+          "content": [{"type": "text", "text": "Check streaming event ordering."}]
+        }
+      ],
+      "provider_metadata": {"injected_by": "gateway"}
+    }
+  ]
+}

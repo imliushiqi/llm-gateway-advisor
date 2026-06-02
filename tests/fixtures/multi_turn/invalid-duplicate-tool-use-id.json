@@ -1,0 +1,14 @@
+{
+  "session_id": "client-session-duplicate",
+  "messages": [
+    {
+      "id": "msg_assistant_duplicate_1",
+      "role": "assistant",
+      "content": [
+        {"type": "tool_use", "id": "block_tool_a", "name": "advisor", "tool_use_id": "toolu_duplicate", "input": {"question": "first"}},
+        {"type": "tool_use", "id": "block_tool_b", "name": "advisor", "tool_use_id": "toolu_duplicate", "input": {"question": "second"}}
+      ],
+      "stop_reason": "tool_use"
+    }
+  ]
+}

@@ -1,0 +1,184 @@
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+from typing import Any
+
+import pytest
+
+from llm_gateway_advisor.adapters.base import (
+    AdapterContentBlock,
+    AdapterMessageRequest,
+    AdapterMessageResponse,
+    AdapterStreamEvent,
+    AdapterUsage,
+)
+from llm_gateway_advisor.services.streaming import AdvisorToolBlock, orchestrate_stream
+
+
+class RecordingAdvisorAdapter:
+    def __init__(self, *, raises: Exception | None = None) -> None:
+        self.calls: list[AdapterMessageRequest] = []
+        self.raises = raises
+
+    async def complete(self, request: AdapterMessageRequest) -> AdapterMessageResponse:
+        self.calls.append(request)
+        if self.raises is not None:
+            raise self.raises
+        return AdapterMessageResponse(
+            message_id="msg_advisor",
+            role="assistant",
+            content_blocks=[AdapterContentBlock(type="text", text="Advisor says check ordering.")],
+            stop_reason="end_turn",
+            stop_sequence=None,
+            usage=AdapterUsage(input_tokens=1, output_tokens=2, total_tokens=3),
+        )
+
+    async def capabilities(self):  # pragma: no cover - not used by these tests
+        raise NotImplementedError
+
+    def stream(self, request: AdapterMessageRequest):  # pragma: no cover - not used by these tests
+        raise NotImplementedError
+
+    def extract_usage(self, raw: object) -> AdapterUsage:  # pragma: no cover - not used by these tests
+        return AdapterUsage()
+
+    def normalize_error(self, error: Exception | object):  # pragma: no cover - not used by these tests
+        raise NotImplementedError
+
+
+async def _executor_stream(events: list[AdapterStreamEvent]) -> AsyncIterator[AdapterStreamEvent]:
+    for event in events:
+        yield event
+
+
+def _builder(invocation: AdvisorToolBlock) -> AdapterMessageRequest:
+    return AdapterMessageRequest(
+        request_id="req_test",
+        client_model_alias="glm51-with-gpt55-advisor",
+        provider_model="fake-advisor-model",
+        messages=[{"role": "user", "content": str(invocation.complete_input)}],
+        stream=False,
+    )
+
+
+async def _collect(events: list[AdapterStreamEvent], advisor: RecordingAdvisorAdapter | None = None) -> list[AdapterStreamEvent]:
+    return [event async for event in orchestrate_stream(_executor_stream(events), advisor or RecordingAdvisorAdapter(), _builder)]
+
+
+def _text_events(*, block_index: int = 0, text: str = "done") -> list[AdapterStreamEvent]:
+    return [
+        AdapterStreamEvent(event_type="content_block_start", block_index=block_index, block_type="text"),
+        AdapterStreamEvent(event_type="content_block_delta", block_index=block_index, block_type="text", delta={"text": text}),
+        AdapterStreamEvent(event_type="content_block_stop", block_index=block_index, block_type="text"),
+    ]
+
+
+def _advisor_tool_events(*, name: str = "advisor", partials: list[str] | None = None) -> list[AdapterStreamEvent]:
+    partials = partials or ['{"question":', '"Check risk"}']
+    events = [
+        AdapterStreamEvent(
+            event_type="content_block_start",
+            block_index=1,
+            block_type="tool_use",
+            delta={"name": name},
+            tool_use_id="toolu_1",
+        )
+    ]
+    events.extend(
+        AdapterStreamEvent(
+            event_type="content_block_delta",
+            block_index=1,
+            block_type="tool_use",
+            delta={"type": "input_json_delta", "partial_json": partial},
+            tool_use_id="toolu_1",
+        )
+        for partial in partials
+    )
+    events.append(
+        AdapterStreamEvent(
+            event_type="content_block_stop",
+            block_index=1,
+            block_type="tool_use",
+            tool_use_id="toolu_1",
+        )
+    )
+    return events
+
+
+@pytest.mark.asyncio
+async def test_orchestrate_stream_text_passthrough_forwards_all_events() -> None:
+    events = [AdapterStreamEvent(event_type="message_start"), *_text_events(), AdapterStreamEvent(event_type="message_stop")]
+    advisor = RecordingAdvisorAdapter()
+
+    output = await _collect(events, advisor)
+
+    assert output == events
+    assert advisor.calls == []
+
+
+@pytest.mark.asyncio
+async def test_orchestrate_stream_detects_advisor_tool_use() -> None:
+    output = await _collect([*_advisor_tool_events(), *_text_events(block_index=2)])
+
+    event_types = [event.event_type for event in output]
+    result_index = next(i for i, event in enumerate(output) if event.block_type == "tool_result")
+
+    assert event_types[:4] == ["content_block_start", "content_block_delta", "content_block_delta", "content_block_stop"]
+    assert output[result_index].event_type == "content_block_start"
+    assert output[result_index + 1].event_type == "content_block_stop"
+    assert output[result_index + 2].block_type == "text"
+
+
+@pytest.mark.asyncio
+async def test_orchestrate_stream_accumulates_partial_json() -> None:
+    advisor = RecordingAdvisorAdapter()
+
+    await _collect(_advisor_tool_events(partials=['{"question":"first ', 'second"}']), advisor)
+
+    assert len(advisor.calls) == 1
+    assert advisor.calls[0].messages == [{"role": "user", "content": "{'question': 'first second'}"}]
+
+
+@pytest.mark.asyncio
+async def test_orchestrate_stream_advisor_failure_injects_error_result() -> None:
+    output = await _collect([*_advisor_tool_events(), *_text_events(block_index=2)], RecordingAdvisorAdapter(raises=RuntimeError("boom")))
+
+    result = next(event for event in output if event.block_type == "tool_result" and event.event_type == "content_block_start")
+
+    assert result.delta is not None
+    assert result.delta["is_error"] is True
+    assert output[-1].block_type == "text"
+
+
+@pytest.mark.asyncio
+async def test_orchestrate_stream_remaps_block_indices_after_injection() -> None:
+    output = await _collect([*_advisor_tool_events(), *_text_events(block_index=2)])
+
+    text_start = next(event for event in output if event.block_type == "text" and event.event_type == "content_block_start")
+
+    assert text_start.block_index == 3
+
+
+@pytest.mark.asyncio
+async def test_orchestrate_stream_non_advisor_tool_use_not_intercepted() -> None:
+    events = [*_advisor_tool_events(name="search"), *_text_events(block_index=2)]
+    advisor = RecordingAdvisorAdapter()
+
+    output = await _collect(events, advisor)
+
+    assert output == events
+    assert advisor.calls == []
+    assert all(event.block_type != "tool_result" for event in output)
+
+
+@pytest.mark.asyncio
+async def test_orchestrate_stream_advisor_malformed_json_fallback(caplog: pytest.LogCaptureFixture) -> None:
+    advisor = RecordingAdvisorAdapter()
+    events = [*_advisor_tool_events(partials=['{"question":"what']), *_text_events(block_index=2)]
+
+    output = await _collect(events, advisor)
+
+    assert advisor.calls == []
+    assert all(event.block_type != "tool_result" for event in output)
+    assert output[-3].block_type == "text"
+    assert any("Malformed advisor tool input" in record.message for record in caplog.records)

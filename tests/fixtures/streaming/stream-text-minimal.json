@@ -1,0 +1,158 @@
+{
+  "fixture_id": "stream_text_minimal",
+  "scenario": "Streaming Anthropic-compatible text response preserves ordered deltas, terminal usage, and final stop",
+  "stream": true,
+  "covered_requirements": [
+    "R3",
+    "R9",
+    "R22"
+  ],
+  "input": {
+    "method": "POST",
+    "path": "/v1/messages",
+    "body": {
+      "model": "glm51-with-gpt55-advisor",
+      "stream": true,
+      "max_tokens": 128,
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Summarize the gateway goal in two clauses."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "provider_behavior": {
+    "adapter": "fake",
+    "stream_events": [
+      {
+        "seq": 1,
+        "event": "message_start",
+        "data": {
+          "message_id": "msg_exec_text_001",
+          "role": "assistant"
+        }
+      },
+      {
+        "seq": 2,
+        "event": "content_block_start",
+        "data": {
+          "block_index": 0,
+          "block_type": "text"
+        }
+      },
+      {
+        "seq": 3,
+        "event": "content_block_delta",
+        "data": {
+          "block_index": 0,
+          "text": "It exposes an Anthropic-compatible local API,"
+        }
+      },
+      {
+        "seq": 4,
+        "event": "content_block_delta",
+        "data": {
+          "block_index": 0,
+          "text": "and orchestrates executor/advisor calls behind it."
+        }
+      },
+      {
+        "seq": 5,
+        "event": "content_block_stop",
+        "data": {
+          "block_index": 0
+        }
+      },
+      {
+        "seq": 6,
+        "event": "message_delta",
+        "data": {
+          "stop_reason": "end_turn",
+          "usage": {
+            "input_tokens": 14,
+            "output_tokens": 18
+          }
+        }
+      },
+      {
+        "seq": 7,
+        "event": "message_stop",
+        "data": {
+          "message_id": "msg_exec_text_001"
+        }
+      }
+    ]
+  },
+  "expected_stream": [
+    {
+      "seq": 1,
+      "event": "message_start",
+      "data": {
+        "message_id": "msg_exec_text_001",
+        "role": "assistant"
+      }
+    },
+    {
+      "seq": 2,
+      "event": "content_block_start",
+      "data": {
+        "block_index": 0,
+        "block_type": "text"
+      }
+    },
+    {
+      "seq": 3,
+      "event": "content_block_delta",
+      "data": {
+        "block_index": 0,
+        "text": "It exposes an Anthropic-compatible local API,"
+      }
+    },
+    {
+      "seq": 4,
+      "event": "content_block_delta",
+      "data": {
+        "block_index": 0,
+        "text": "and orchestrates executor/advisor calls behind it."
+      }
+    },
+    {
+      "seq": 5,
+      "event": "content_block_stop",
+      "data": {
+        "block_index": 0
+      }
+    },
+    {
+      "seq": 6,
+      "event": "message_delta",
+      "data": {
+        "stop_reason": "end_turn",
+        "usage": {
+          "input_tokens": 14,
+          "output_tokens": 18
+        }
+      }
+    },
+    {
+      "seq": 7,
+      "event": "message_stop",
+      "data": {
+        "message_id": "msg_exec_text_001"
+      }
+    }
+  ],
+  "ordering_assertions": [
+    "message_start precedes content_block_start",
+    "content_block_start precedes content_block_delta",
+    "content_block_delta precedes content_block_stop",
+    "message_delta with stop_reason precedes message_stop",
+    "message_stop is the final event"
+  ]
+}

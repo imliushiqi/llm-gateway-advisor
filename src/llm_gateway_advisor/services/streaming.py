@@ -182,6 +182,11 @@ async def orchestrate_stream(
                 try:
                     advisor_request = advisor_request_builder(invocation)
                     response = await advisor_adapter.complete(advisor_request)
+                except json.JSONDecodeError:
+                    logger.warning("Malformed advisor tool input; skipping advisor subcall.")
+                    invocation = None
+                    state = AdvisorState.STREAMING
+                    continue
                 except Exception as exc:  # noqa: BLE001 - subcall failures become tool_result errors.
                     error = exc
                 state = AdvisorState.ADVISOR_INJECTING

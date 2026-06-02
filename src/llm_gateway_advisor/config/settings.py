@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ALIAS_PATTERN = re.compile(r"^[a-z0-9._-]+$")
@@ -21,6 +21,7 @@ class IngressConfig(BaseModel):
     auth_header_allowlist: list[str] = Field(
         default_factory=lambda: ["authorization", "anthropic-version", "anthropic-beta"]
     )
+    stream_timeout_seconds: float = Field(default=300.0, gt=0)
 
 
 class ProviderEndpoint(BaseModel):

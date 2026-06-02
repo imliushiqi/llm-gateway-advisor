@@ -15,7 +15,7 @@ stopped_at: Phase 02 complete (3/3) — ready to discuss Phase 3
 
 # STATE
 
-Last updated: 2026-05-29
+Last updated: 2026-06-02
 
 ## Current Stage
 
@@ -88,6 +88,12 @@ Last updated: 2026-05-29
 - streaming 事件模型未 spike 前，不应开始实现最终 advisor state machine。
 
 ## Decision Log
+
+### Quick Tasks Completed
+
+| #          | Description                                          | Date       | Commit  | Directory                                                                                   |
+| ---------- | ---------------------------------------------------- | ---------- | ------- | ------------------------------------------------------------------------------------------- |
+| 260602-ir5 | 执行上述修复：关闭 Phase 02 T-02-06 SSE 资源耗尽威胁 | 2026-06-02 | 4fe38ea | [260602-ir5-sse-stream-resource-controls](./quick/260602-ir5-sse-stream-resource-controls/) |
 
 - 2026-05-29: 确认 v1 必须支持 streaming。
 - 2026-05-29: 确认 v1 advisor tool 追求行为等价，不追求官方 schema 完整兼容。

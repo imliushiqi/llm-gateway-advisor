@@ -1,6 +1,6 @@
 # ROADMAP
 
-Last updated: 2026-05-29
+Last updated: 2026-06-02
 
 ## Planning Approach
 
@@ -72,6 +72,14 @@ Last updated: 2026-05-29
 - 实现 SSE pass-through 基础能力。
 - 实现 advisor tool 注入、拦截、pause/hold、advisor 非流式子调用、result/history 注入与 stream 恢复。
 - 通过 golden event tests 验证 streaming advisor orchestration。
+
+**Plans:** 3 plans
+
+Plans:
+
+- [ ] 02-01-PLAN.md -- Streaming fixtures and fake adapter replay infrastructure
+- [ ] 02-02-PLAN.md -- Core streaming service with advisor orchestration state machine and SSE ingress branch
+- [ ] 02-03-PLAN.md -- Golden contract tests for SSE streaming and advisor orchestration
 
 ### Deliverables
 

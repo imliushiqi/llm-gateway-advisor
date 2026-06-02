@@ -46,7 +46,7 @@ def test_error_logs_redact_token_provider_secret_and_raw_prompt(
     success_fixture: dict,
     caplog,
 ) -> None:
-    payload = success_fixture["input"]["body"] | {"stream": True}
+    payload = success_fixture["input"]["body"] | {"tools": [{"name": "advisor"}]}
 
     with caplog.at_level(logging.INFO):
         response = authed_client.post(

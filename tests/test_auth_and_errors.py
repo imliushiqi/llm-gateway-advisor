@@ -81,18 +81,20 @@ def test_configured_token_requires_bearer_authorization(
     assert fake_adapter.call_count == 1
 
 
-def test_stream_true_is_rejected_before_provider_call(
-    client: TestClient,
+def test_stream_true_returns_sse_response(
+    settings,
     success_fixture: dict,
-    fake_adapter,
+    streaming_text_adapter,
 ) -> None:
+    app = create_app(settings=settings, adapters={"fake": streaming_text_adapter})
+    client = TestClient(app)
     payload = success_fixture["input"]["body"] | {"stream": True}
 
     response = client.post("/v1/messages", json=payload)
 
-    assert response.status_code == 400
-    assert_error_envelope(response.json(), "unsupported_feature")
-    assert fake_adapter.call_count == 0
+    assert response.status_code == 200
+    assert "text/event-stream" in response.headers["content-type"]
+    assert "message_start" in response.text
 
 
 def test_unsupported_tools_field_is_rejected_before_provider_call(

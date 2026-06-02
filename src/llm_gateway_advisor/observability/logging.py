@@ -12,6 +12,9 @@ EVENT_REQUEST_END = "request.end"
 EVENT_PROVIDER_CALL_START = "provider.call.start"
 EVENT_PROVIDER_CALL_END = "provider.call.end"
 EVENT_ERROR = "error"
+EVENT_ADVISOR_HOLD = "advisor.hold"
+EVENT_ADVISOR_RESULT = "advisor.result"
+EVENT_ADVISOR_RESUME = "advisor.resume"
 
 SAFE_KEYS = {
     "request_id",

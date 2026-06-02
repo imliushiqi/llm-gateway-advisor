@@ -1,0 +1,184 @@
+"""Streaming advisor orchestration service."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import AsyncIterator, Callable
+from dataclasses import dataclass
+from enum import Enum, auto
+from typing import Any
+
+from llm_gateway_advisor.adapters.base import (
+    AdapterContentBlock,
+    AdapterMessageRequest,
+    AdapterMessageResponse,
+    AdapterStreamEvent,
+    AdapterUsage,
+    ProviderAdapter,
+)
+from llm_gateway_advisor.observability.logging import (
+    EVENT_ADVISOR_HOLD,
+    EVENT_ADVISOR_RESULT,
+    EVENT_ADVISOR_RESUME,
+    get_logger,
+    log_event,
+)
+
+
+class AdvisorState(Enum):
+    """Advisor stream orchestration states."""
+
+    STREAMING = auto()
+    ADVISOR_ACCUMULATING = auto()
+    ADVISOR_HOLD = auto()
+    ADVISOR_INJECTING = auto()
+    COMPLETED = auto()
+    ERROR = auto()
+
+
+@dataclass(slots=True)
+class AdvisorToolBlock:
+    """Accumulated advisor tool invocation."""
+
+    tool_use_id: str
+    tool_name: str
+    block_index: int
+    partial_json: str = ""
+
+    @property
+    def complete_input(self) -> Any:
+        """Return the complete JSON input for the advisor invocation."""
+
+        return json.loads(self.partial_json)
+
+
+def _request_id_from_builder(advisor_request_builder: Callable[[AdvisorToolBlock], AdapterMessageRequest]) -> str | None:
+    owner = getattr(advisor_request_builder, "__self__", None)
+    return getattr(owner, "request_id", None)
+
+
+def _remap_event(event: AdapterStreamEvent, injected_block_count: int) -> AdapterStreamEvent:
+    if event.block_index is None or injected_block_count == 0:
+        return event
+    return AdapterStreamEvent(
+        event_type=event.event_type,
+        message_id=event.message_id,
+        block_index=event.block_index + injected_block_count,
+        block_type=event.block_type,
+        delta=event.delta,
+        tool_use_id=event.tool_use_id,
+        stop_reason=event.stop_reason,
+        usage=event.usage,
+        raw_event_ref=event.raw_event_ref,
+    )
+
+
+def _extract_delta_type(event: AdapterStreamEvent) -> str | None:
+    if event.delta is None:
+        return None
+    delta_type = event.delta.get("type") or event.delta.get("delta", {}).get("type")
+    return str(delta_type) if delta_type is not None else None
+
+
+def _extract_input_json_delta(event: AdapterStreamEvent) -> str:
+    if event.delta is None:
+        return ""
+    if "partial_json" in event.delta:
+        return str(event.delta.get("partial_json") or "")
+    nested = event.delta.get("delta")
+    if isinstance(nested, dict):
+        return str(nested.get("partial_json") or "")
+    return ""
+
+
+def _tool_result_events(invocation: AdvisorToolBlock, response: AdapterMessageResponse | None, error: Exception | None) -> list[AdapterStreamEvent]:
+    is_error = error is not None
+    text = "Advisor request failed."
+    if response is not None:
+        texts = [block.text for block in response.content_blocks if block.type == "text" and block.text]
+        text = "\n".join(texts) if texts else "Advisor returned no text."
+    delta = {
+        "type": "tool_result",
+        "tool_use_id": invocation.tool_use_id,
+        "content": [{"type": "text", "text": text}],
+    }
+    if is_error:
+        delta["is_error"] = True
+    return [
+        AdapterStreamEvent(
+            event_type="content_block_start",
+            block_index=invocation.block_index + 1,
+            block_type="tool_result",
+            delta=delta,
+            tool_use_id=invocation.tool_use_id,
+        ),
+        AdapterStreamEvent(
+            event_type="content_block_stop",
+            block_index=invocation.block_index + 1,
+            block_type="tool_result",
+            tool_use_id=invocation.tool_use_id,
+        ),
+    ]
+
+
+async def orchestrate_stream(
+    executor_stream: AsyncIterator[AdapterStreamEvent],
+    advisor_adapter: ProviderAdapter,
+    advisor_request_builder: Callable[[AdvisorToolBlock], AdapterMessageRequest],
+    advisor_tool_name: str = "advisor",
+) -> AsyncIterator[AdapterStreamEvent]:
+    """Wrap executor stream with advisor hold/result/resume orchestration."""
+
+    logger = get_logger()
+    state = AdvisorState.STREAMING
+    invocation: AdvisorToolBlock | None = None
+    injected_block_count = 0
+    request_id = _request_id_from_builder(advisor_request_builder)
+
+    async for original_event in executor_stream:
+        event = _remap_event(original_event, injected_block_count)
+
+        if state is AdvisorState.STREAMING:
+            yield event
+            if (
+                event.event_type == "content_block_start"
+                and event.block_type == "tool_use"
+                and event.delta is not None
+                and event.delta.get("name") == advisor_tool_name
+                and event.tool_use_id is not None
+                and event.block_index is not None
+            ):
+                invocation = AdvisorToolBlock(
+                    tool_use_id=event.tool_use_id,
+                    tool_name=advisor_tool_name,
+                    block_index=event.block_index,
+                )
+                state = AdvisorState.ADVISOR_ACCUMULATING
+            continue
+
+        if state is AdvisorState.ADVISOR_ACCUMULATING:
+            yield event
+            if invocation is not None and _extract_delta_type(event) == "input_json_delta":
+                invocation.partial_json += _extract_input_json_delta(event)
+            if invocation is not None and event.event_type == "content_block_stop" and event.block_index == invocation.block_index:
+                state = AdvisorState.ADVISOR_HOLD
+                log_event(logger, EVENT_ADVISOR_HOLD, request_id=request_id, tool_use_id=invocation.tool_use_id)
+                response: AdapterMessageResponse | None = None
+                error: Exception | None = None
+                try:
+                    advisor_request = advisor_request_builder(invocation)
+                    response = await advisor_adapter.complete(advisor_request)
+                except Exception as exc:  # noqa: BLE001 - subcall failures become tool_result errors.
+                    error = exc
+                state = AdvisorState.ADVISOR_INJECTING
+                for result_event in _tool_result_events(invocation, response, error):
+                    yield result_event
+                injected_block_count += 1
+                log_event(logger, EVENT_ADVISOR_RESULT, request_id=request_id, tool_use_id=invocation.tool_use_id)
+                log_event(logger, EVENT_ADVISOR_RESUME, request_id=request_id, tool_use_id=invocation.tool_use_id)
+                invocation = None
+                state = AdvisorState.STREAMING
+            continue
+
+    state = AdvisorState.COMPLETED
+    del state

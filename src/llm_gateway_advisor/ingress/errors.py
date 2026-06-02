@@ -18,6 +18,7 @@ UNSUPPORTED_FEATURE = "unsupported_feature"
 ROUTE_NOT_FOUND = "route_not_found"
 PROVIDER_UNAVAILABLE = "provider_unavailable"
 PROVIDER_CONTRACT_ERROR = "provider_contract_error"
+INVALID_TRANSCRIPT_ERROR = "invalid_transcript"
 INTERNAL_ERROR = "internal_error"
 
 

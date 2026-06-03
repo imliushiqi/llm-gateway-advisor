@@ -180,6 +180,7 @@ def transcript_to_adapter_request(
     stream: bool,
     temperature: float | None,
     stop_sequences: Sequence[str] | None,
+    forwarded_headers: Mapping[str, str] | None = None,
 ) -> AdapterMessageRequest:
     """Convert canonical transcript into an adapter request without route leakage."""
 
@@ -194,4 +195,5 @@ def transcript_to_adapter_request(
         stream=stream,
         temperature=temperature,
         stop_sequences=stop_sequences,
+        forwarded_headers=dict(forwarded_headers or {}),
     )

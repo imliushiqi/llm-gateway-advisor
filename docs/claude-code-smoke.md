@@ -1,6 +1,6 @@
 # Claude Code Smoke Acceptance
 
-This guide is the Phase 4 operator smoke path for the local Anthropic Messages-compatible gateway. It keeps the acceptance surface narrow: validate one static config, start the local gateway, point Claude Code at the local `/v1/messages` endpoint after endpoint syntax is verified, run one non-stream request, run one streaming/advisor request, and run one expected safe failure check.
+This guide is the Phase 4 operator smoke path for the local Anthropic Messages-compatible gateway. It keeps the acceptance surface narrow: validate one static config, start the local gateway, point Claude Code at the local gateway root address, run one non-stream request, run one streaming/advisor request, and run one expected safe failure check.
 
 ## Prerequisites
 
@@ -38,19 +38,19 @@ uv run uvicorn llm_gateway_advisor.app:create_app --factory --host 127.0.0.1 --p
 
 Expected pass signal: Uvicorn reports that it is serving on `http://127.0.0.1:8000`.
 
-## 3. Claude Code endpoint syntax checkpoint
+## 3. Configure Claude Code
 
-Blocking verification required before this section is final acceptance evidence.
+Verified operator note: Claude Code should use `ANTHROPIC_BASE_URL` as the gateway root address, without `/v1` in the environment variable value.
 
-The gateway endpoint Claude Code must target is:
+Set Claude Code to use the local gateway root:
 
-```text
-http://127.0.0.1:8000/v1/messages
+```bash
+export ANTHROPIC_BASE_URL=http://127.0.0.1:8000
 ```
 
-This draft intentionally does not claim the exact Claude Code custom endpoint setting name, environment variable, CLI flag, or settings JSON shape. Verify the current official Claude Code documentation or trusted local Claude Code settings behavior, then replace this checkpoint with the verified configuration mechanism.
+Claude Code will then send Anthropic-compatible requests to the gateway's existing `/v1/messages` ingress route.
 
-Checkpoint pass signal: a human/doc verification confirms the exact Claude Code custom Anthropic-compatible endpoint syntax, or supplies corrected syntax plus a source reference.
+Expected pass signal: Claude Code is configured with the gateway root URL, and gateway traffic lands on the local `/v1/messages` endpoint instead of the default upstream base URL.
 
 ## 4. Non-stream `/v1/messages` smoke
 

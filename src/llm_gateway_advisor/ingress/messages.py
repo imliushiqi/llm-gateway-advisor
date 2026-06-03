@@ -301,7 +301,7 @@ def _create_streaming_response(
     forwarded_headers: dict[str, str],
 ) -> EventSourceResponse:
     try:
-        route = settings.routes[body.model]
+        route = settings.resolve_route(body.model)
     except KeyError as exc:
         raise GatewayError(
             error_type=ROUTE_NOT_FOUND,

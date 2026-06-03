@@ -109,7 +109,7 @@ async def handle_messages_create(
     from llm_gateway_advisor.ingress.messages import MessagesResponse, TextBlock, TokenUsage
 
     try:
-        route = settings.routes[body.model]
+        route = settings.resolve_route(body.model)
     except KeyError as exc:
         raise GatewayError(
             error_type=ROUTE_NOT_FOUND,

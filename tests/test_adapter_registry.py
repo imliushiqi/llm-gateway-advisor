@@ -8,7 +8,7 @@ from llm_gateway_advisor.adapters.registry import (
     AdapterRegistryError,
     build_adapter_registry,
 )
-from llm_gateway_advisor.config.settings import Settings
+from llm_gateway_advisor.config.settings import AdapterGateConfig, Settings
 
 DISABLED_MESSAGE = "This adapter is disabled by configuration or registry gate."
 
@@ -65,6 +65,22 @@ def _settings(*, openai_enabled: bool = False) -> Settings:
     )
 
 
+def test_settings_openai_compatible_provider_gate_defaults_disabled_when_absent() -> None:
+    settings = Settings()
+
+    gate = settings.provider_gate("openai_compatible")
+
+    assert gate == AdapterGateConfig(enabled=False, adapter_type="openai_compatible")
+
+
+def test_settings_anthropic_provider_gate_is_enabled_only_when_configured() -> None:
+    absent_settings = Settings()
+    configured_settings = _settings()
+
+    assert absent_settings.provider_gate("anthropic") == AdapterGateConfig(enabled=False, adapter_type="anthropic")
+    assert configured_settings.provider_gate("anthropic") == AdapterGateConfig(enabled=True, adapter_type="anthropic")
+
+
 def test_adapter_registry_requires_configuration_gate_before_construction() -> None:
     registry = AdapterRegistry(
         allowed_adapters={"anthropic", "openai_compatible"},
@@ -89,6 +105,15 @@ def test_adapter_registry_requires_allowlist_gate_separate_from_configuration() 
 
     with pytest.raises(AdapterRegistryError, match=DISABLED_MESSAGE):
         registry.build("openai_compatible", _settings(openai_enabled=True))
+
+
+def test_create_app_attaches_adapter_registry_built_from_settings() -> None:
+    from llm_gateway_advisor.app import create_app
+
+    app = create_app(settings=_settings(openai_enabled=True))
+
+    assert "anthropic" in app.state.adapter_registry.available_adapter_names()
+    assert "openai_compatible" in app.state.adapter_registry.available_adapter_names()
 
 
 def test_litellm_openai_compatible_requires_settings_gate_and_registry_allowlist() -> None:

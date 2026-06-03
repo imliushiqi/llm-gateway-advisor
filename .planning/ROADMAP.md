@@ -143,6 +143,23 @@ Plans:
 - dry-run config validator
 - Claude Code smoke test guide
 
+**Plans:** 4 plans
+
+Plans:
+
+**Wave 1**
+
+- [x] 04-01-PLAN.md -- Provider boundary allowlist and config-owned target enforcement
+- [x] 04-02-PLAN.md -- Broad redaction and gateway-owned error taxonomy hardening
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 04-03-PLAN.md -- Explicit dry-run config validation workflow
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
+- [ ] 04-04-PLAN.md -- Claude Code smoke acceptance guide and endpoint syntax checkpoint
+
 ### Requirement Traceability
 
 - R4, R16, R17, R18, R19, R20, R21, R22, R24, R25

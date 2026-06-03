@@ -56,6 +56,10 @@ def assert_error_envelope(body: dict, expected_type: str) -> None:
     assert body["error"]["message"]
 
 
+def _payload_with_messages(success_fixture: dict, messages: list[dict]) -> dict:
+    return success_fixture["input"]["body"] | {"messages": messages}
+
+
 def test_configured_token_requires_bearer_authorization(
     authed_client: TestClient,
     success_fixture: dict,
@@ -128,6 +132,143 @@ def test_missing_required_fields_and_empty_messages_use_error_envelope(
         assert response.status_code == 400
         assert_error_envelope(response.json(), error_type)
 
+    assert fake_adapter.call_count == 0
+
+
+def test_orphan_tool_result_history_returns_invalid_transcript_without_provider_call(
+    client: TestClient,
+    success_fixture: dict,
+    fake_adapter,
+) -> None:
+    payload = _payload_with_messages(
+        success_fixture,
+        [
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "tool_result",
+                        "tool_use_id": "toolu_orphan",
+                        "content": [{"type": "text", "text": "advisor answer"}],
+                    }
+                ],
+            }
+        ],
+    )
+
+    response = client.post("/v1/messages", json=payload)
+
+    assert response.status_code == 400
+    assert_error_envelope(response.json(), "invalid_transcript")
+    assert fake_adapter.call_count == 0
+
+
+def test_duplicate_tool_use_id_history_returns_invalid_transcript_without_provider_call(
+    client: TestClient,
+    success_fixture: dict,
+    fake_adapter,
+) -> None:
+    payload = _payload_with_messages(
+        success_fixture,
+        [
+            {
+                "role": "assistant",
+                "content": [
+                    {
+                        "type": "tool_use",
+                        "id": "block_1",
+                        "tool_use_id": "toolu_duplicate",
+                        "name": "advisor",
+                        "input": {"question": "first?"},
+                    }
+                ],
+            },
+            {
+                "role": "assistant",
+                "content": [
+                    {
+                        "type": "tool_use",
+                        "id": "block_2",
+                        "tool_use_id": "toolu_duplicate",
+                        "name": "advisor",
+                        "input": {"question": "second?"},
+                    }
+                ],
+            },
+        ],
+    )
+
+    response = client.post("/v1/messages", json=payload)
+
+    assert response.status_code == 400
+    assert_error_envelope(response.json(), "invalid_transcript")
+    assert fake_adapter.call_count == 0
+
+
+def test_tool_use_history_requires_advisor_name_and_tool_use_id(
+    client: TestClient,
+    success_fixture: dict,
+    fake_adapter,
+) -> None:
+    cases = [
+        _payload_with_messages(
+            success_fixture,
+            [
+                {
+                    "role": "assistant",
+                    "content": [
+                        {
+                            "type": "tool_use",
+                            "id": "block_non_advisor",
+                            "tool_use_id": "toolu_non_advisor",
+                            "name": "other_tool",
+                            "input": {"question": "first?"},
+                        }
+                    ],
+                }
+            ],
+        ),
+        _payload_with_messages(
+            success_fixture,
+            [
+                {
+                    "role": "assistant",
+                    "content": [
+                        {
+                            "type": "tool_use",
+                            "id": "block_missing_tool_use_id",
+                            "name": "advisor",
+                            "input": {"question": "first?"},
+                        }
+                    ],
+                }
+            ],
+        ),
+    ]
+
+    for payload in cases:
+        response = client.post("/v1/messages", json=payload)
+
+        assert response.status_code == 400
+        assert_error_envelope(response.json(), "invalid_request_error")
+
+    assert fake_adapter.call_count == 0
+
+
+def test_malformed_content_block_still_returns_invalid_request_error_without_provider_call(
+    client: TestClient,
+    success_fixture: dict,
+    fake_adapter,
+) -> None:
+    payload = _payload_with_messages(
+        success_fixture,
+        [{"role": "user", "content": [{"type": "text"}]}],
+    )
+
+    response = client.post("/v1/messages", json=payload)
+
+    assert response.status_code == 400
+    assert_error_envelope(response.json(), "invalid_request_error")
     assert fake_adapter.call_count == 0
 
 

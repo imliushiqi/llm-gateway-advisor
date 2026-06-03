@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from uuid import uuid4
 
 from fastapi import Header, Request
@@ -42,13 +42,39 @@ class TextBlock(BaseModel):
     text: str = Field(min_length=1)
 
 
+class ToolUseBlock(BaseModel):
+    """Advisor tool_use history block accepted at ingress."""
+
+    model_config = ConfigDict(extra="allow")
+
+    type: Literal["tool_use"]
+    id: str = Field(min_length=1)
+    name: Literal["advisor"]
+    tool_use_id: str = Field(min_length=1)
+
+
+class ToolResultBlock(BaseModel):
+    """Advisor tool_result history block accepted at ingress."""
+
+    model_config = ConfigDict(extra="allow")
+
+    type: Literal["tool_result"]
+    tool_use_id: str = Field(min_length=1)
+
+
+RequestContentBlock = Annotated[
+    TextBlock | ToolUseBlock | ToolResultBlock,
+    Field(discriminator="type"),
+]
+
+
 class MessageParam(BaseModel):
     """Minimal user/assistant message accepted by the gateway."""
 
     model_config = ConfigDict(extra="forbid")
 
     role: Literal["user", "assistant"]
-    content: str | list[TextBlock]
+    content: str | list[RequestContentBlock]
 
 
 class TokenUsage(BaseModel):

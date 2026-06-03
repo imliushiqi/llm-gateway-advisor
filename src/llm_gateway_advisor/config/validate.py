@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from urllib.parse import parse_qsl, urlsplit, urlunsplit
 
-from llm_gateway_advisor.config.settings import ALIAS_PATTERN, Settings
+from llm_gateway_advisor.config.settings import ALIAS_PATTERN, RouteConfig, Settings
 from llm_gateway_advisor.observability.logging import REDACTED, redact_value
 
 SUPPORTED_ADAPTERS = frozenset({"anthropic", "openai_compatible"})
@@ -68,22 +68,24 @@ def _validate_providers(settings: Settings, errors: list[str]) -> None:
 
 
 def _validate_routes(settings: Settings, errors: list[str]) -> None:
-    for alias, route in settings.routes.items():
+    for alias in sorted(settings.routes):
+        route = settings.routes[alias]
         if ALIAS_PATTERN.fullmatch(alias) is None:
             errors.append(f"route alias '{alias}' is invalid; use lowercase letters, digits, dots, underscores, and hyphens")
-        for role_name, endpoint in (("executor", route.executor), ("advisor", route.advisor)):
-            if endpoint.provider not in settings.providers:
-                errors.append(
-                    f"route '{alias}' {role_name} references unknown provider '{endpoint.provider}'"
-                )
-                continue
-            gate = settings.provider_gate(endpoint.provider)
-            if gate.enabled is not True:
-                errors.append(
-                    f"route '{alias}' {role_name} references disabled provider '{endpoint.provider}'"
-                )
-            if not endpoint.model:
-                errors.append(f"route '{alias}' {role_name} must declare a provider model")
+        _validate_route_endpoint(settings, errors, alias, route, "executor")
+        _validate_route_endpoint(settings, errors, alias, route, "advisor")
+
+
+def _validate_route_endpoint(settings: Settings, errors: list[str], alias: str, route: RouteConfig, role_name: str) -> None:
+    endpoint = getattr(route, role_name)
+    if endpoint.provider not in settings.providers:
+        errors.append(f"route '{alias}' {role_name} references unknown provider '{endpoint.provider}'")
+        return
+    gate = settings.provider_gate(endpoint.provider)
+    if gate.enabled is not True:
+        errors.append(f"route '{alias}' {role_name} references disabled provider '{endpoint.provider}'")
+    if not endpoint.model:
+        errors.append(f"route '{alias}' {role_name} must declare a provider model")
 
 
 def _valid_base_url(base_url: object) -> bool:

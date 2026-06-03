@@ -11,8 +11,8 @@ routes:
       provider: provider1
       model: glm-5.1
     advisor:
-      provider: provider2
-      model: gpt-5.5
+      provider: provider3
+      model: claude-opus-4-8
   qwen35-with-opus48-advisor:
     executor:
       provider: provider1

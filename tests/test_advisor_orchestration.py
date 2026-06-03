@@ -178,7 +178,11 @@ async def test_orchestrate_stream_advisor_malformed_json_fallback(caplog: pytest
 
     output = await _collect(events, advisor)
 
+    result = next(event for event in output if event.block_type == "tool_result" and event.event_type == "content_block_start")
+
     assert advisor.calls == []
-    assert all(event.block_type != "tool_result" for event in output)
+    assert result.delta is not None
+    assert result.delta["is_error"] is True
+    assert result.tool_use_id == "toolu_1"
     assert output[-3].block_type == "text"
     assert any("Malformed advisor tool input" in record.message for record in caplog.records)

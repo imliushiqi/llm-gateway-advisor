@@ -1,6 +1,14 @@
 from __future__ import annotations
 
+import pytest
 from fastapi.testclient import TestClient
+
+from llm_gateway_advisor.adapters.anthropic import AnthropicAdapter
+from llm_gateway_advisor.adapters.openai_compatible import OpenAICompatibleAdapter
+from llm_gateway_advisor.adapters.registry import AdapterRegistry
+from llm_gateway_advisor.config.settings import ProviderEndpoint, RouteConfig, Settings
+from llm_gateway_advisor.ingress.messages import MessageParam, MessagesRequest
+from llm_gateway_advisor.services.messages import handle_messages_create
 
 
 def test_post_messages_non_streaming_success_matches_fixture(
@@ -27,11 +35,99 @@ def test_post_messages_non_streaming_success_matches_fixture(
     assert body["usage"]["output_tokens"] >= 0
 
 
-def test_no_gateway_token_configured_allows_local_request(
-    client: TestClient,
-    success_fixture: dict,
-) -> None:
-    response = client.post("/v1/messages", json=success_fixture["input"]["body"])
 
-    assert response.status_code == 200
-    assert response.json()["type"] == "message"
+class RecordingRegistry(AdapterRegistry):
+    def __init__(self, provider_name: str, adapter: object, adapter_type: str) -> None:
+        super().__init__(
+            allowed_adapters={adapter_type},
+            factories={adapter_type: lambda config: adapter},
+        )
+        self.provider_name = provider_name
+        self.required: list[tuple[str, str]] = []
+
+    async def require_capability(self, provider_name: str, settings: Settings, capability_name: str):
+        self.required.append((provider_name, capability_name))
+        return await super().require_capability(provider_name, settings, capability_name)
+
+
+class ServiceAnthropicClient:
+    async def create_message(self, **kwargs):
+        return {
+            "id": "msg_service_anthropic",
+            "role": "assistant",
+            "content": [{"type": "text", "text": "anthropic service path"}],
+            "stop_reason": "end_turn",
+            "usage": {"input_tokens": 3, "output_tokens": 5},
+        }
+
+
+class ServiceLiteLLMClient:
+    async def acompletion(self, **kwargs):
+        return {
+            "id": "chatcmpl_service_openai_compatible",
+            "choices": [
+                {
+                    "message": {"role": "assistant", "content": "openai compatible service path"},
+                    "finish_reason": "stop",
+                }
+            ],
+            "usage": {"prompt_tokens": 7, "completion_tokens": 11, "total_tokens": 18},
+        }
+
+
+@pytest.mark.asyncio
+async def test_handle_messages_create_uses_real_anthropic_adapter_behind_registry_gate() -> None:
+    settings = Settings(
+        routes={
+            "anthropic-alias": RouteConfig(
+                executor=ProviderEndpoint(provider="anthropic", model="claude-sonnet-4-6"),
+                advisor=ProviderEndpoint(provider="anthropic", model="claude-sonnet-4-6"),
+            )
+        },
+        providers={"anthropic": {"enabled": True, "adapter": "anthropic"}},
+        gateway_token=None,
+    )
+    registry = RecordingRegistry("anthropic", AnthropicAdapter(ServiceAnthropicClient()), "anthropic")
+    request = MessagesRequest(
+        model="anthropic-alias",
+        messages=[MessageParam(role="user", content="hello")],
+        max_tokens=64,
+    )
+
+    response = await handle_messages_create("req_anthropic_service", request, settings, {}, adapter_registry=registry)
+
+    assert response.content[0].text == "anthropic service path"
+    assert response.usage.input_tokens == 3
+    assert response.usage.output_tokens == 5
+    assert registry.required == [("anthropic", "supports_non_streaming_messages")]
+
+
+@pytest.mark.asyncio
+async def test_handle_messages_create_uses_gated_real_openai_compatible_adapter() -> None:
+    settings = Settings(
+        routes={
+            "openai-compatible-alias": RouteConfig(
+                executor=ProviderEndpoint(provider="openai_compatible", model="upstream-model-alias"),
+                advisor=ProviderEndpoint(provider="openai_compatible", model="upstream-model-alias"),
+            )
+        },
+        providers={"openai_compatible": {"enabled": True, "adapter": "openai_compatible"}},
+        gateway_token=None,
+    )
+    registry = RecordingRegistry(
+        "openai_compatible",
+        OpenAICompatibleAdapter(ServiceLiteLLMClient()),
+        "openai_compatible",
+    )
+    request = MessagesRequest(
+        model="openai-compatible-alias",
+        messages=[MessageParam(role="user", content="hello")],
+        max_tokens=64,
+    )
+
+    response = await handle_messages_create("req_openai_service", request, settings, {}, adapter_registry=registry)
+
+    assert response.content[0].text == "openai compatible service path"
+    assert response.usage.input_tokens == 7
+    assert response.usage.output_tokens == 11
+    assert registry.required == [("openai_compatible", "supports_non_streaming_messages")]

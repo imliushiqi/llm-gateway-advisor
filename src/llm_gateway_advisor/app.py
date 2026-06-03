@@ -30,7 +30,7 @@ def create_app(
     app.state.adapter_registry = adapter_registry or (
         registry_from_adapters(app.state.adapters) if adapters is not None else build_adapter_registry(app_settings)
     )
-    app.state.ledger = ledger or SessionLedger()
+    app.state.ledger = ledger or SessionLedger(max_entries=app.state.settings.ledger.max_entries)
     app.state.checkpointer = create_checkpointer()
     register_error_handlers(app)
     app.include_router(router)

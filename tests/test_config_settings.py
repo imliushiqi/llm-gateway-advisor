@@ -85,3 +85,11 @@ def test_create_app_without_explicit_settings_uses_default_routes(monkeypatch):
     assert "glm51-with-gpt55-advisor" in app.state.settings.routes
     assert app.state.ledger is not None
     assert app.state.checkpointer is not None
+
+
+def test_create_app_wires_ledger_max_entries_from_settings() -> None:
+    settings = Settings(ledger={"max_entries": 2})
+
+    app = create_app(settings=settings)
+
+    assert app.state.ledger.max_entries == 2

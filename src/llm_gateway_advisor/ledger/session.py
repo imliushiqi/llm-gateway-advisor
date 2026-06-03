@@ -65,7 +65,10 @@ class LedgerContext:
 class SessionLedger:
     """Gateway-owned in-memory ledger scoped to the current process."""
 
-    def __init__(self) -> None:
+    def __init__(self, max_entries: int = 1024) -> None:
+        if max_entries <= 0:
+            raise ValueError("max_entries must be greater than zero")
+        self.max_entries = max_entries
         self.entries: dict[str, LedgerEntry] = {}
         self._entries_by_session_id: dict[str, LedgerEntry] = {}
 
@@ -76,6 +79,7 @@ class SessionLedger:
         entry = self.entries.get(lookup_key)
         if entry is not None:
             return entry
+        self._evict_oldest_if_needed()
         entry = LedgerEntry(lookup_key=lookup_key, gateway_session_id=f"gw_{uuid4().hex}")
         self.entries[lookup_key] = entry
         self._entries_by_session_id[entry.gateway_session_id] = entry
@@ -134,6 +138,13 @@ class SessionLedger:
             return None
         return "|".join(parts)
 
+    def _evict_oldest_if_needed(self) -> None:
+        if len(self.entries) < self.max_entries:
+            return
+        oldest_lookup_key = next(iter(self.entries))
+        oldest_entry = self.entries.pop(oldest_lookup_key)
+        self._entries_by_session_id.pop(oldest_entry.gateway_session_id, None)
+
 
 def metadata_identity_from_body(
     body: Mapping[str, Any],
@@ -161,14 +172,17 @@ def _copy_scalar(target: dict[str, str], key: str, value: Any) -> None:
 
 
 def _safe_provider_metadata(metadata: Mapping[str, Any]) -> dict[str, Any]:
-    return {
-        key: value
-        for key, value in metadata.items()
-        if "secret" not in key.lower()
-        and "token" not in key.lower()
-        and "authorization" not in key.lower()
-        and "api_key" not in key.lower()
-    }
+    safe: dict[str, Any] = {}
+    provider = metadata.get("provider")
+    if isinstance(provider, str) and provider:
+        safe["provider"] = provider
+    model = metadata.get("model")
+    if isinstance(model, str) and model:
+        safe["model"] = model
+    roles = _provider_roles_from_metadata(metadata)
+    if roles:
+        safe["provider_roles"] = [dict(role) for role in roles]
+    return safe
 
 
 def _provider_roles_from_metadata(metadata: Mapping[str, Any]) -> tuple[Mapping[str, Any], ...]:

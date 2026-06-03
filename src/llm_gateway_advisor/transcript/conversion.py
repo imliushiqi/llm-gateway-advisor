@@ -16,6 +16,41 @@ from llm_gateway_advisor.transcript.models import (
 )
 
 
+def _safe_provider_roles(value: object) -> list[dict[str, str]]:
+    if not isinstance(value, Sequence) or isinstance(value, (str, bytes)):
+        return []
+    roles: list[dict[str, str]] = []
+    for item in value:
+        if not isinstance(item, Mapping):
+            continue
+        safe_role = {
+            key: role_value
+            for key in ("role", "provider", "model")
+            if isinstance((role_value := item.get(key)), str) and role_value
+        }
+        if safe_role:
+            roles.append(safe_role)
+    return roles
+
+
+
+def _safe_provider_metadata(value: object) -> dict[str, Any]:
+    if not isinstance(value, Mapping):
+        return {}
+    metadata: dict[str, Any] = {}
+    provider = value.get("provider")
+    if isinstance(provider, str) and provider:
+        metadata["provider"] = provider
+    model = value.get("model")
+    if isinstance(model, str) and model:
+        metadata["model"] = model
+    provider_roles = _safe_provider_roles(value.get("provider_roles"))
+    if provider_roles:
+        metadata["provider_roles"] = provider_roles
+    return metadata
+
+
+
 def _to_mapping(value: object) -> dict[str, Any]:
     if hasattr(value, "model_dump"):
         return value.model_dump(exclude_none=True)
@@ -70,7 +105,7 @@ def _message_to_mapping(message: object) -> dict[str, Any]:
 
 def _message_to_canonical(message: object, provider: str | None, provider_model: str | None) -> CanonicalMessage:
     raw = _message_to_mapping(message)
-    metadata = dict(raw.get("provider_metadata") if isinstance(raw.get("provider_metadata"), Mapping) else {})
+    metadata = _safe_provider_metadata(raw.get("provider_metadata"))
     if provider is not None:
         metadata.setdefault("provider", provider)
     if provider_model is not None:
@@ -99,7 +134,7 @@ def build_transcript_from_messages(
 
     correlation_value = request_id or f"gw_{uuid4().hex}"
     correlation_source = "client" if request_id else "gateway_generated"
-    metadata = dict(provider_metadata or {})
+    metadata = _safe_provider_metadata(provider_metadata)
     if provider is not None:
         metadata.setdefault("provider", provider)
     if provider_model is not None:

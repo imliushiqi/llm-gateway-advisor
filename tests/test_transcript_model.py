@@ -58,6 +58,60 @@ def test_build_transcript_preserves_roles_order_ids_usage_and_metadata() -> None
     assert assistant.provider_metadata["model"] == "executor-model"
 
 
+def test_build_transcript_sanitizes_top_level_provider_metadata() -> None:
+    transcript = build_transcript_from_messages(
+        [{"role": "user", "content": "hello"}],
+        provider="fake",
+        provider_model="executor-model",
+        provider_metadata={
+            "provider": "unsafe-provider",
+            "model": "unsafe-model",
+            "provider_roles": [{"role": "executor", "provider": "fake", "model": "executor-model"}],
+            "authorization": "Bearer secret-token",
+            "api_key": "sk-test-secret",
+            "provider_payload": {"messages": ["raw"]},
+            "content": "secret body",
+        },
+    )
+
+    assert transcript.provider_metadata == {
+        "provider": "unsafe-provider",
+        "model": "unsafe-model",
+        "provider_roles": [{"role": "executor", "provider": "fake", "model": "executor-model"}],
+    }
+    serialized = repr(transcript)
+    assert "secret-token" not in serialized
+    assert "sk-test-secret" not in serialized
+    assert "provider_payload" not in serialized
+    assert "secret body" not in serialized
+
+
+def test_build_transcript_sanitizes_message_provider_metadata() -> None:
+    transcript = build_transcript_from_messages(
+        [
+            {
+                "role": "assistant",
+                "content": "hello",
+                "provider_metadata": {
+                    "provider": "unsafe-provider",
+                    "model": "unsafe-model",
+                    "provider_roles": [{"role": "advisor", "provider": "fake", "model": "advisor-model"}],
+                    "authorization": "Bearer secret-token",
+                    "raw_headers": {"authorization": "Bearer secret-token"},
+                },
+            }
+        ],
+        provider="fake",
+        provider_model="executor-model",
+    )
+
+    assert transcript.messages[0].provider_metadata == {
+        "provider": "unsafe-provider",
+        "model": "unsafe-model",
+        "provider_roles": [{"role": "advisor", "provider": "fake", "model": "advisor-model"}],
+    }
+
+
 def test_missing_required_correlation_id_is_gateway_generated() -> None:
     fixture = _load_fixture("valid-advisor-session.json")
 

@@ -50,6 +50,14 @@ class ObservabilityConfig(BaseModel):
     redact_secrets: bool = True
 
 
+class LedgerConfig(BaseModel):
+    """Request body metadata identity settings for the process-local ledger."""
+
+    metadata_identity_fields: list[str] = Field(default_factory=lambda: ["thread_id"])
+    user_identity_fields: list[str] = Field(default_factory=lambda: ["user_id", "user"])
+    max_entries: int = Field(default=1024, gt=0)
+
+
 class Settings(BaseSettings):
     """Gateway settings with config-owned routing and optional local auth."""
 
@@ -60,6 +68,7 @@ class Settings(BaseSettings):
     providers: dict[str, dict[str, Any]] = Field(default_factory=dict)
     fixtures: FixtureConfig = Field(default_factory=FixtureConfig)
     observability: ObservabilityConfig = Field(default_factory=ObservabilityConfig)
+    ledger: LedgerConfig = Field(default_factory=LedgerConfig)
     gateway_token: str | None = Field(default=None, validation_alias="LLM_GATEWAY_TOKEN")
 
     @model_validator(mode="after")

@@ -38,6 +38,13 @@ class RouteConfig(BaseModel):
     advisor: ProviderEndpoint
 
 
+class AdapterGateConfig(BaseModel):
+    """Provider adapter construction gate resolved from server-side config."""
+
+    enabled: bool = False
+    adapter_type: str
+
+
 class FixtureConfig(BaseModel):
     """Fixture replay toggle for local deterministic validation."""
 
@@ -79,6 +86,16 @@ class Settings(BaseSettings):
                     "route aliases must match ^[a-z0-9._-]+$ and cannot contain @ or #"
                 )
         return self
+
+    def provider_gate(self, provider_name: str) -> AdapterGateConfig:
+        """Return the fail-closed construction gate for a configured provider."""
+
+        config = self.providers.get(provider_name, {})
+        adapter_type = config.get("adapter", provider_name)
+        return AdapterGateConfig(
+            enabled=config.get("enabled") is True,
+            adapter_type=adapter_type if isinstance(adapter_type, str) else provider_name,
+        )
 
     def resolve_route(self, client_model_alias: str) -> RouteConfig:
         """Resolve an opaque client model alias to configured provider internals."""

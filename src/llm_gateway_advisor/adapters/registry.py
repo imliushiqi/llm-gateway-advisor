@@ -61,7 +61,9 @@ class AdapterRegistry:
         capability_name: str,
     ) -> ProviderAdapter:
         adapter = self.build(provider_name, settings)
-        capabilities = await adapter.capabilities()
+        capabilities = adapter.capabilities()
+        if hasattr(capabilities, "__await__"):
+            capabilities = await capabilities
         if getattr(capabilities, capability_name) is not True:
             raise AdapterRegistryError(_unsupported_capability_message(capability_name), status_code=400)
         return adapter

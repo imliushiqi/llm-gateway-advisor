@@ -172,6 +172,31 @@ async def test_orchestrate_stream_non_advisor_tool_use_not_intercepted() -> None
 
 
 @pytest.mark.asyncio
+async def test_orchestrate_stream_logs_explicit_request_id(caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level("INFO", logger="llm_gateway_advisor")
+
+    await _collect_with_request_id(_advisor_tool_events(), "req_stream_logs")
+
+    messages = [record.message for record in caplog.records]
+    assert any('"event": "advisor.hold"' in message and '"request_id": "req_stream_logs"' in message for message in messages)
+    assert any('"event": "advisor.result"' in message and '"request_id": "req_stream_logs"' in message for message in messages)
+    assert any('"event": "advisor.resume"' in message and '"request_id": "req_stream_logs"' in message for message in messages)
+
+
+async def _collect_with_request_id(events: list[AdapterStreamEvent], request_id: str) -> list[AdapterStreamEvent]:
+    return [
+        event
+        async for event in orchestrate_stream(
+            _executor_stream(events),
+            RecordingAdvisorAdapter(),
+            _builder,
+            request_id=request_id,
+        )
+    ]
+
+
+
+@pytest.mark.asyncio
 async def test_orchestrate_stream_advisor_malformed_json_fallback(caplog: pytest.LogCaptureFixture) -> None:
     advisor = RecordingAdvisorAdapter()
     events = [*_advisor_tool_events(partials=['{"question":"what']), *_text_events(block_index=2)]

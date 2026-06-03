@@ -175,6 +175,7 @@ async def orchestrate_stream(
     request_message_count: int = 0,
     runtime_context: object | None = None,
     finalized_transcript_callback: Callable[[dict[str, Any]], None] | None = None,
+    request_id: str | None = None,
 ) -> AsyncIterator[AdapterStreamEvent]:
     """Wrap executor stream with advisor hold/result/resume orchestration."""
 
@@ -183,7 +184,7 @@ async def orchestrate_stream(
     state = AdvisorState.STREAMING
     invocation: AdvisorToolBlock | None = None
     injected_block_count = 0
-    request_id = _request_id_from_builder(advisor_request_builder)
+    request_id = request_id or _request_id_from_builder(advisor_request_builder)
     aggregator = usage_aggregator or UsageAggregator()
     final_event: AdapterStreamEvent | None = None
     finalized = False

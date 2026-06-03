@@ -115,6 +115,23 @@ def test_unsupported_tools_field_is_rejected_before_provider_call(
     assert fake_adapter.call_count == 0
 
 
+def test_streaming_tools_field_is_rejected_before_provider_call(
+    settings,
+    success_fixture: dict,
+    streaming_text_adapter,
+) -> None:
+    app = create_app(settings=settings, adapters={"fake": streaming_text_adapter})
+    client = TestClient(app)
+    payload = success_fixture["input"]["body"] | {"stream": True, "tools": [{"name": "client_tool"}]}
+
+    response = client.post("/v1/messages", json=payload)
+
+    assert response.status_code == 400
+    assert_error_envelope(response.json(), "unsupported_feature")
+    assert streaming_text_adapter.call_count == 0
+
+
+
 def test_missing_required_fields_and_empty_messages_use_error_envelope(
     client: TestClient,
     success_fixture: dict,

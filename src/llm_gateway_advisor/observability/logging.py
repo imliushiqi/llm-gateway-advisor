@@ -55,6 +55,10 @@ def _sensitive_key(key: str) -> bool:
     return lowered not in SAFE_KEYS and any(part in lowered for part in SENSITIVE_KEY_PARTS)
 
 
+def _sensitive_query_key(key: str) -> bool:
+    return key.lower() in SENSITIVE_QUERY_KEYS
+
+
 def _sensitive_text(value: str) -> bool:
     lowered = value.lower()
     return "bearer " in lowered or "sk-" in lowered or "secret" in lowered
@@ -67,7 +71,7 @@ def _redact_url_query(value: str) -> str | None:
     query_parts = []
     changed = False
     for key, item in parse_qsl(parts.query, keep_blank_values=True):
-        if key.lower() in SENSITIVE_QUERY_KEYS:
+        if _sensitive_query_key(key):
             query_parts.append(f"{key}={REDACTED}")
             changed = True
         else:

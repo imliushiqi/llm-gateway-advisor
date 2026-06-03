@@ -93,3 +93,12 @@ def test_create_app_wires_ledger_max_entries_from_settings() -> None:
     app = create_app(settings=settings)
 
     assert app.state.ledger.max_entries == 2
+
+
+def test_settings_preserve_usage_and_budget_metadata_defaults() -> None:
+    settings = Settings()
+
+    assert settings.observability.redact_secrets is True
+    assert settings.ledger.metadata_identity_fields == ["thread_id"]
+    assert settings.ledger.user_identity_fields == ["user_id", "user"]
+    assert settings.ledger.max_entries == 1024

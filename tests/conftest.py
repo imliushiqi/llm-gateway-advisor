@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+import inspect
 import json
 from pathlib import Path
 
@@ -22,6 +24,15 @@ def _load_fixture(fixture_dir: Path, fixture_id: str) -> dict:
 FIXTURE_DIR = Path(__file__).parent / "fixtures" / "messages"
 STREAMING_FIXTURE_DIR = Path(__file__).parent / "fixtures" / "streaming"
 MODEL_ALIAS = "glm51-with-gpt55-advisor"
+
+
+
+def pytest_pyfunc_call(pyfuncitem: pytest.Function) -> bool | None:
+    if "asyncio" not in pyfuncitem.keywords or not inspect.iscoroutinefunction(pyfuncitem.obj):
+        return None
+    kwargs = {name: pyfuncitem.funcargs[name] for name in pyfuncitem._fixtureinfo.argnames}
+    asyncio.run(pyfuncitem.obj(**kwargs))
+    return True
 
 
 @pytest.fixture

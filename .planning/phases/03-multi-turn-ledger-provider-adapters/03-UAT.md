@@ -1,9 +1,9 @@
 ---
-status: complete
+status: diagnosed
 phase: 03-multi-turn-ledger-provider-adapters
 source: [03-00-SUMMARY.md, 03-01-SUMMARY.md, 03-02-SUMMARY.md, 03-03-SUMMARY.md, 03-04-SUMMARY.md, 03-05-SUMMARY.md, 03-06-SUMMARY.md, 03-07-SUMMARY.md, 03-08-SUMMARY.md]
 started: "2026-06-03T14:09:07+08:00"
-updated: "2026-06-03T06:09:19Z"
+updated: "2026-06-03T06:16:01Z"
 ---
 
 ## Current Test
@@ -46,5 +46,15 @@ blocked: 0
   reason: "手工/接口构造后返回 invalid_request_error（Request did not match the expected schema.），且 tool_use/tool_result 历史在 schema 阶段即被拒绝，未进入 transcript 校验。"
   severity: major
   test: 3
-  artifacts: []
-  missing: ["保持当前 API schema 对非法多轮历史的错误映射为 invalid_transcript（如需通过 API 层面覆盖该类异常可扩展 MessageParam/文本 block 支持）。"]
+  root_cause: "请求 schema 层仅支持文本块，advisor 历史结构在解析阶段被拒绝，且运行时未建立 transcript 语义校验映射，导致未返回 invalid_transcript。"
+  artifacts:
+    - path: "src/llm_gateway_advisor/ingress/messages.py"
+      issue: "MessageParam/TextBlock 仅限文本内容，tool_use/tool_result 被视为 schema-invalid。"
+    - path: "src/llm_gateway_advisor/services/messages.py"
+      issue: "运行时缺失 transcript 语义校验入口，在 schema 通过前后均未映射 invalid_transcript。"
+    - path: "src/llm_gateway_advisor/ingress/errors.py"
+      issue: "错误分类未见 invalid_transcript 的规范路径。"
+  missing:
+    - "扩展消息 schema 以接收 advisor 历史块（tool_use/tool_result 等）。"
+    - "在请求 schema 通过后执行 validate_advisor_history，并将非法关系映射为 invalid_transcript。"
+  debug_session: .planning/debug/debug-invalid-transcript.md

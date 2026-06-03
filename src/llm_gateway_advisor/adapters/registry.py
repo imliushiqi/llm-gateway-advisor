@@ -43,12 +43,13 @@ class AdapterRegistry:
     def build(self, provider_name: str, settings: Settings) -> ProviderAdapter:
         if provider_name in self._instances:
             return self._instances[provider_name]
-        config = settings.providers.get(provider_name, {})
-        if provider_name not in self._allowed_adapters or config.get("enabled", True) is False:
+        gate = settings.provider_gate(provider_name)
+        if gate.enabled is not True or gate.adapter_type not in self._allowed_adapters:
             raise AdapterRegistryError(DISABLED_MESSAGE)
-        factory = self._factories.get(provider_name)
+        factory = self._factories.get(gate.adapter_type)
         if factory is None:
             raise AdapterRegistryError(DISABLED_MESSAGE)
+        config = settings.providers.get(provider_name, {})
         adapter = factory(config)
         self._instances[provider_name] = adapter
         return adapter
@@ -85,10 +86,24 @@ def _missing_factory(config: Mapping[str, Any]) -> ProviderAdapter:
     raise AdapterRegistryError(DISABLED_MESSAGE)
 
 
-def build_adapter_registry(settings: Settings, allowed_adapters: Sequence[str] | set[str]) -> AdapterRegistry:
-    del settings
-    allowed = set(allowed_adapters)
-    factories = {name: _missing_factory for name in allowed}
+def _anthropic_factory(config: Mapping[str, Any]) -> ProviderAdapter:
+    from llm_gateway_advisor.adapters.anthropic import AnthropicAdapter
+
+    return AnthropicAdapter.from_config(config)
+
+
+def _openai_compatible_factory(config: Mapping[str, Any]) -> ProviderAdapter:
+    from llm_gateway_advisor.adapters.openai_compatible import OpenAICompatibleAdapter
+
+    return OpenAICompatibleAdapter.from_config(config)
+
+
+def build_adapter_registry(settings: Settings, allowed_adapters: Sequence[str] | set[str] | None = None) -> AdapterRegistry:
+    allowed = set(allowed_adapters or {settings.provider_gate(name).adapter_type for name in settings.providers})
+    factories: dict[str, AdapterFactory] = {
+        "anthropic": _anthropic_factory,
+        "openai_compatible": _openai_compatible_factory,
+    }
     return AdapterRegistry(allowed_adapters=allowed, factories=factories)
 
 

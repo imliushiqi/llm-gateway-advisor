@@ -158,7 +158,7 @@ Plans:
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
-- [ ] 04-04-PLAN.md -- Claude Code smoke acceptance guide and endpoint syntax checkpoint
+- [x] 04-04-PLAN.md -- Claude Code smoke acceptance guide and endpoint syntax checkpoint
 
 ### Requirement Traceability
 

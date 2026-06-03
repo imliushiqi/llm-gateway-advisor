@@ -154,7 +154,7 @@ Plans:
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 04-03-PLAN.md -- Explicit dry-run config validation workflow
+- [x] 04-03-PLAN.md -- Explicit dry-run config validation workflow
 
 **Wave 3** *(blocked on Wave 2 completion)*
 

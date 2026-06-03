@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from llm_gateway_advisor.adapters.base import AdapterError
+from llm_gateway_advisor.observability.logging import redact_value
 
 INVALID_REQUEST_ERROR = "invalid_request_error"
 AUTHENTICATION_ERROR = "authentication_error"
@@ -44,6 +45,13 @@ class ErrorResponse(BaseModel):
     type: str = "error"
     error: ErrorDetail
     request_id: str | None = None
+
+
+def _safe_provider_code(value: str | None) -> str | None:
+    if value is None:
+        return None
+    redacted = redact_value(value)
+    return redacted if isinstance(redacted, str) else None
 
 
 class GatewayError(Exception):
@@ -105,7 +113,7 @@ class GatewayError(Exception):
             provider = ErrorProvider(
                 name=self.provider_name,
                 retryable=self.retryable,
-                raw_code=self.provider_code,
+                raw_code=_safe_provider_code(self.provider_code),
             )
         return ErrorResponse(
             error=ErrorDetail(type=self.error_type, message=self.message, provider=provider),

@@ -5,12 +5,18 @@ from fastapi.testclient import TestClient
 from llm_gateway_advisor.adapters.base import (
     AdapterCapabilities,
     AdapterContentBlock,
+    AdapterError,
     AdapterMessageRequest,
     AdapterMessageResponse,
     AdapterUsage,
     ProviderAdapter,
 )
 from llm_gateway_advisor.app import create_app
+from llm_gateway_advisor.ingress.errors import (
+    INTERNAL_ERROR,
+    PROVIDER_CONTRACT_ERROR,
+    PROVIDER_UNAVAILABLE,
+)
 
 
 ERROR_FIELDS = {"type", "error"}
@@ -38,6 +44,63 @@ class NonTextOnlyAdapter(ProviderAdapter):
             stop_sequence=None,
             usage=AdapterUsage(input_tokens=7, output_tokens=3),
         )
+
+    def stream(self, request: AdapterMessageRequest):
+        raise NotImplementedError
+
+    def extract_usage(self, raw: object) -> AdapterUsage:
+        return AdapterUsage()
+
+    def normalize_error(self, error: Exception | object):
+        raise NotImplementedError
+
+
+class ProviderSecretAdapter(ProviderAdapter):
+    async def capabilities(self) -> AdapterCapabilities:
+        return AdapterCapabilities(
+            supports_non_streaming_messages=True,
+            supports_streaming_messages=False,
+            supports_tool_use_blocks=True,
+            supports_usage_metadata=True,
+            supports_error_normalization=True,
+            provider_family="fake",
+        )
+
+    async def complete(self, request: AdapterMessageRequest) -> AdapterMessageResponse:
+        del request
+        raise AdapterError(
+            PROVIDER_UNAVAILABLE,
+            503,
+            True,
+            "raw provider secret Bearer provider-token sk-provider-secret",
+            provider_code="upstream_overloaded",
+            raw_error_ref="https://provider.example/errors?api_key=sk-provider-secret&token=provider-token&visible=1",
+        )
+
+    def stream(self, request: AdapterMessageRequest):
+        raise NotImplementedError
+
+    def extract_usage(self, raw: object) -> AdapterUsage:
+        return AdapterUsage()
+
+    def normalize_error(self, error: Exception | object):
+        raise NotImplementedError
+
+
+class InternalFailureAdapter(ProviderAdapter):
+    async def capabilities(self) -> AdapterCapabilities:
+        return AdapterCapabilities(
+            supports_non_streaming_messages=True,
+            supports_streaming_messages=False,
+            supports_tool_use_blocks=True,
+            supports_usage_metadata=True,
+            supports_error_normalization=True,
+            provider_family="fake",
+        )
+
+    async def complete(self, request: AdapterMessageRequest) -> AdapterMessageResponse:
+        del request
+        raise RuntimeError("internal failure leaked-secret-token")
 
     def stream(self, request: AdapterMessageRequest):
         raise NotImplementedError
@@ -315,5 +378,47 @@ def test_non_text_only_provider_response_maps_to_provider_contract_error(
     body = response.json()
     assert_error_envelope(body, "provider_contract_error")
     assert body["error"]["message"] == "Provider response did not match the expected contract."
+    assert body["error"]["provider"] == {"name": "fake"}
     assert "toolu_gap" not in response.text
     assert "Explain the project goal in one sentence." not in response.text
+
+
+def test_adapter_error_payload_exposes_only_safe_provider_diagnostics(settings, success_fixture: dict) -> None:
+    app = create_app(settings=settings, adapters={"fake": ProviderSecretAdapter()})
+    client = TestClient(app)
+
+    response = client.post("/v1/messages", json=success_fixture["input"]["body"])
+
+    assert response.status_code == 503
+    body = response.json()
+    assert_error_envelope(body, PROVIDER_UNAVAILABLE)
+    assert body["error"]["provider"] == {
+        "name": "fake",
+        "retryable": True,
+        "raw_code": "upstream_overloaded",
+    }
+    assert body["request_id"]
+    assert body["error"]["message"] == "Provider is temporarily unavailable."
+    for forbidden in ["Bearer provider-token", "sk-provider-secret", "provider-token"]:
+        assert forbidden not in response.text
+
+
+def test_uncaught_internal_error_uses_gateway_envelope_without_raw_exception(
+    settings,
+    success_fixture: dict,
+) -> None:
+    app = create_app(settings=settings, adapters={"fake": InternalFailureAdapter()})
+    client = TestClient(app, raise_server_exceptions=False)
+
+    response = client.post(
+        "/v1/messages",
+        json=success_fixture["input"]["body"],
+        headers={"X-Request-Id": "req-internal-error"},
+    )
+
+    assert response.status_code == 500
+    body = response.json()
+    assert_error_envelope(body, INTERNAL_ERROR)
+    assert body["request_id"] == "req-internal-error"
+    assert body["error"]["message"] == "Internal gateway error."
+    assert "leaked-secret-token" not in response.text

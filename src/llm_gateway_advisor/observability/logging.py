@@ -6,6 +6,7 @@ import json
 import logging
 from collections.abc import Mapping, Sequence
 from typing import Any
+from urllib.parse import parse_qsl, urlsplit, urlunsplit
 
 EVENT_REQUEST_START = "request.start"
 EVENT_REQUEST_END = "request.end"
@@ -39,6 +40,7 @@ SENSITIVE_KEY_PARTS = {
     "request_body",
     "provider_payload",
 }
+SENSITIVE_QUERY_KEYS = {"api_key", "key", "token", "secret", "authorization"}
 REDACTED = "[REDACTED]"
 
 
@@ -58,6 +60,23 @@ def _sensitive_text(value: str) -> bool:
     return "bearer " in lowered or "sk-" in lowered or "secret" in lowered
 
 
+def _redact_url_query(value: str) -> str | None:
+    parts = urlsplit(value)
+    if not parts.scheme or not parts.netloc or not parts.query:
+        return None
+    query_parts = []
+    changed = False
+    for key, item in parse_qsl(parts.query, keep_blank_values=True):
+        if key.lower() in SENSITIVE_QUERY_KEYS:
+            query_parts.append(f"{key}={REDACTED}")
+            changed = True
+        else:
+            query_parts.append(f"{key}={item}")
+    if not changed:
+        return None
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, "&".join(query_parts), parts.fragment))
+
+
 def redact_value(value: Any) -> Any:
     """Recursively redact secret-like values and raw prompt-bearing structures."""
 
@@ -68,6 +87,9 @@ def redact_value(value: Any) -> Any:
             redacted[key_text] = REDACTED if _sensitive_key(key_text) else redact_value(item)
         return redacted
     if isinstance(value, str):
+        redacted_url = _redact_url_query(value)
+        if redacted_url is not None:
+            return redacted_url
         return REDACTED if _sensitive_text(value) else value
     if isinstance(value, Sequence) and not isinstance(value, (bytes, bytearray)):
         return [redact_value(item) for item in value]

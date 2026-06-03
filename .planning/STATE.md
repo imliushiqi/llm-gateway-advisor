@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: ready_to_plan
-last_updated: "2026-06-02T11:30:25.217Z"
+last_updated: "2026-06-03T03:23:58.802Z"
 progress:
   total_phases: 6
   completed_phases: 2
-  total_plans: 16
-  completed_plans: 10
+  total_plans: 17
+  completed_plans: 18
   percent: 33
 ---
 

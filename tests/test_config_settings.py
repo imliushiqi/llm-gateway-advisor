@@ -56,12 +56,25 @@ def test_load_settings_reads_example_config_and_environment_token(monkeypatch):
     route = settings.resolve_route("glm51-with-gpt55-advisor")
     assert route.executor.provider == "provider1"
     assert route.executor.model == "glm-5.1"
-    assert route.advisor.provider == "provider2"
-    assert route.advisor.model == "gpt-5.5"
+    assert route.advisor.provider == "provider3"
+    assert route.advisor.model == "claude-opus-4-8"
     assert settings.ingress.path == "/v1/messages"
     assert "authorization" in settings.ingress.auth_header_allowlist
     assert settings.fixtures.enabled is False
     assert settings.observability.redact_secrets is True
+
+
+def test_example_smoke_route_uses_existing_enabled_providers() -> None:
+    settings = load_settings(Path("config/gateway.example.yaml"))
+
+    route = settings.resolve_route("glm51-with-gpt55-advisor")
+    executor_gate = settings.provider_gate(route.executor.provider)
+    advisor_gate = settings.provider_gate(route.advisor.provider)
+
+    assert route.executor.provider in settings.providers
+    assert route.advisor.provider in settings.providers
+    assert executor_gate.enabled is True
+    assert advisor_gate.enabled is True
 
 
 def test_load_settings_without_path_reads_default_config(monkeypatch):
@@ -73,8 +86,8 @@ def test_load_settings_without_path_reads_default_config(monkeypatch):
     route = settings.resolve_route("glm51-with-gpt55-advisor")
     assert route.executor.provider == "provider1"
     assert route.executor.model == "glm-5.1"
-    assert route.advisor.provider == "provider2"
-    assert route.advisor.model == "gpt-5.5"
+    assert route.advisor.provider == "provider3"
+    assert route.advisor.model == "claude-opus-4-8"
 
 
 def test_create_app_without_explicit_settings_uses_default_routes(monkeypatch):

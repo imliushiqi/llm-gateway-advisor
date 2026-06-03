@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import json
-from collections.abc import AsyncIterator, Callable
-from dataclasses import dataclass
+from collections.abc import AsyncIterator, Callable, Mapping
+from dataclasses import asdict, dataclass, is_dataclass
 from enum import Enum, auto
 from typing import Any
 
@@ -15,6 +15,7 @@ from llm_gateway_advisor.adapters.base import (
     AdapterStreamEvent,
     ProviderAdapter,
 )
+from llm_gateway_advisor.ledger.session import SessionLedger
 from llm_gateway_advisor.observability.logging import (
     EVENT_ADVISOR_HOLD,
     EVENT_ADVISOR_RESULT,
@@ -22,6 +23,7 @@ from llm_gateway_advisor.observability.logging import (
     get_logger,
     log_event,
 )
+from llm_gateway_advisor.usage.aggregation import UsageAggregator
 
 
 class AdvisorState(Enum):
@@ -139,6 +141,23 @@ def _tool_result_events(invocation: AdvisorToolBlock, response: AdapterMessageRe
     ]
 
 
+def _safe_mapping(value: object) -> dict[str, Any]:
+    if is_dataclass(value) and not isinstance(value, type):
+        return asdict(value)
+    if isinstance(value, Mapping):
+        return dict(value)
+    return {}
+
+
+def _final_transcript_summary(message_count: int, final_event: AdapterStreamEvent | None) -> dict[str, Any]:
+    return {
+        "message_count": message_count + 1,
+        "assistant_message_id": final_event.message_id if final_event is not None else None,
+        "stop_reason": final_event.stop_reason if final_event is not None else None,
+        "final_event_type": final_event.event_type if final_event is not None else None,
+    }
+
+
 async def orchestrate_stream(
     executor_stream: AsyncIterator[AdapterStreamEvent],
     advisor_adapter: ProviderAdapter,
@@ -146,14 +165,28 @@ async def orchestrate_stream(
     advisor_tool_name: str = "advisor",
     *,
     stream_timeout_seconds: float | None = None,
+    usage_aggregator: UsageAggregator | None = None,
+    executor_provider: str | None = None,
+    executor_model: str | None = None,
+    advisor_provider: str | None = None,
+    advisor_model: str | None = None,
+    ledger: SessionLedger | None = None,
+    session_id: str | None = None,
+    request_message_count: int = 0,
+    runtime_context: object | None = None,
+    finalized_transcript_callback: Callable[[dict[str, Any]], None] | None = None,
 ) -> AsyncIterator[AdapterStreamEvent]:
     """Wrap executor stream with advisor hold/result/resume orchestration."""
 
+    del runtime_context
     logger = get_logger()
     state = AdvisorState.STREAMING
     invocation: AdvisorToolBlock | None = None
     injected_block_count = 0
     request_id = _request_id_from_builder(advisor_request_builder)
+    aggregator = usage_aggregator or UsageAggregator()
+    final_event: AdapterStreamEvent | None = None
+    finalized = False
 
     iterator = executor_stream.__aiter__()
     while True:
@@ -163,6 +196,11 @@ async def orchestrate_stream(
         if _is_internal_marker(original_event):
             continue
         event = _remap_event(original_event, injected_block_count)
+        if event.usage is not None and executor_provider is not None and executor_model is not None:
+            aggregator.record("executor", executor_provider, executor_model, event.usage)
+        if event.event_type == "message_stop":
+            final_event = event
+            finalized = True
 
         if state is AdvisorState.STREAMING:
             yield event
@@ -199,6 +237,8 @@ async def orchestrate_stream(
                 try:
                     advisor_request = advisor_request_builder(invocation)
                     response = await advisor_adapter.complete(advisor_request)
+                    if advisor_provider is not None and advisor_model is not None:
+                        aggregator.record("advisor", advisor_provider, advisor_model, response.usage)
                 except json.JSONDecodeError:
                     logger.warning("Malformed advisor tool input; skipping advisor subcall.")
                     invocation = None
@@ -216,5 +256,22 @@ async def orchestrate_stream(
                 state = AdvisorState.STREAMING
             continue
 
+    if finalized:
+        summary = aggregator.summary()
+        transcript_summary = _final_transcript_summary(request_message_count, final_event)
+        if finalized_transcript_callback is not None:
+            finalized_transcript_callback(transcript_summary)
+        if ledger is not None and session_id is not None:
+            roles = []
+            if executor_provider is not None and executor_model is not None:
+                roles.append({"role": "executor", "provider": executor_provider, "model": executor_model})
+            if advisor_provider is not None and advisor_model is not None:
+                roles.append({"role": "advisor", "provider": advisor_provider, "model": advisor_model})
+            ledger.append_finalized(
+                session_id,
+                transcript_summary,
+                _safe_mapping(summary),
+                provider_metadata={"provider_roles": roles},
+            )
     state = AdvisorState.COMPLETED
     del state

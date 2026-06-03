@@ -239,11 +239,9 @@ async def orchestrate_stream(
                     response = await advisor_adapter.complete(advisor_request)
                     if advisor_provider is not None and advisor_model is not None:
                         aggregator.record("advisor", advisor_provider, advisor_model, response.usage)
-                except json.JSONDecodeError:
-                    logger.warning("Malformed advisor tool input; skipping advisor subcall.")
-                    invocation = None
-                    state = AdvisorState.STREAMING
-                    continue
+                except json.JSONDecodeError as exc:
+                    logger.warning("Malformed advisor tool input; injecting advisor error result.")
+                    error = exc
                 except Exception as exc:  # noqa: BLE001 - subcall failures become tool_result errors.
                     error = exc
                 state = AdvisorState.ADVISOR_INJECTING

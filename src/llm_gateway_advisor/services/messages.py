@@ -101,6 +101,7 @@ async def handle_messages_create(
     ledger: SessionLedger | None = None,
     session_id: str | None = None,
     runtime_context: object | None = None,
+    forwarded_headers: Mapping[str, str] | None = None,
 ) -> "MessagesResponse":
     """Resolve an opaque route alias, validate transcript, call adapter, and normalize response."""
 
@@ -150,6 +151,7 @@ async def handle_messages_create(
         stream=False,
         temperature=body.temperature,
         stop_sequences=body.stop_sequences,
+        forwarded_headers=dict(forwarded_headers or {}),
     )
 
     logger = get_logger()

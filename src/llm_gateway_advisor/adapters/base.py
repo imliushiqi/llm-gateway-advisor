@@ -42,6 +42,7 @@ class AdapterMessageRequest:
     stream: bool = False
     temperature: float | None = None
     stop_sequences: Sequence[str] | None = None
+    forwarded_headers: Mapping[str, str] = field(default_factory=dict)
     metadata: Mapping[str, Any] = field(default_factory=dict)
 
 

@@ -7,6 +7,7 @@ from typing import Annotated, Any, Literal
 from uuid import uuid4
 
 from fastapi import Header, Request
+from fastapi.datastructures import Headers
 from fastapi.routing import APIRouter
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -182,6 +183,16 @@ def _require_gateway_auth(settings: Any, authorization: str | None, request_id: 
         )
 
 
+def forwarded_headers_from_allowlist(headers: Headers, allowlist: list[str]) -> dict[str, str]:
+    """Return the lowercased inbound header subset explicitly allowed for adapters."""
+
+    return {
+        name: headers[name]
+        for name in {header.lower() for header in allowlist}
+        if name in headers
+    }
+
+
 def _ledger_context(raw_body: dict[str, Any], request: Request) -> LedgerContext:
     ledger = request.app.state.ledger
     settings = request.app.state.settings
@@ -236,7 +247,16 @@ async def create_message(
         ledger_context = _ledger_context(raw_body, request)
         log_event(logger, "request.start", request_id=request_id, route_alias=body.model)
         if body.stream:
-            response = _create_streaming_response(request_id, body, settings, adapters, adapter_registry, request, ledger_context)
+            response = _create_streaming_response(
+                request_id,
+                body,
+                settings,
+                adapters,
+                adapter_registry,
+                request,
+                ledger_context,
+                forwarded_headers=forwarded_headers_from_allowlist(request.headers, settings.ingress.auth_header_allowlist),
+            )
             log_event(logger, "request.end", request_id=request_id, route_alias=body.model, status_code=200)
             return response
         response = await handle_messages_create(
@@ -247,6 +267,7 @@ async def create_message(
             adapter_registry=adapter_registry,
             ledger=request.app.state.ledger,
             session_id=ledger_context.gateway_session_id,
+            forwarded_headers=forwarded_headers_from_allowlist(request.headers, settings.ingress.auth_header_allowlist),
         )
         log_event(logger, "request.end", request_id=request_id, route_alias=body.model, status_code=200)
         return response
@@ -276,6 +297,8 @@ def _create_streaming_response(
     adapter_registry: Any,
     request: Request,
     ledger_context: LedgerContext,
+    *,
+    forwarded_headers: dict[str, str],
 ) -> EventSourceResponse:
     try:
         route = settings.routes[body.model]
@@ -309,6 +332,7 @@ def _create_streaming_response(
             stream=True,
             temperature=body.temperature,
             stop_sequences=body.stop_sequences,
+            forwarded_headers=forwarded_headers,
             metadata={"tools": [_advisor_tool_definition()]},
         )
 
@@ -323,6 +347,7 @@ def _create_streaming_response(
                 system="Give concise strategic advice for the coding agent. Focus on tradeoffs and next actions.",
                 max_tokens=body.max_tokens,
                 stream=False,
+                forwarded_headers=forwarded_headers,
             )
 
         async for event in orchestrate_stream(

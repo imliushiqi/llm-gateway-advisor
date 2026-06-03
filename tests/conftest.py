@@ -26,7 +26,7 @@ STREAMING_FIXTURE_DIR = Path(__file__).parent / "fixtures" / "streaming"
 MODEL_ALIAS = "glm51-with-gpt55-advisor"
 
 
-def pytest_pyfunc_call(pyfuncitem):
+def pytest_pyfunc_call(pyfuncitem: pytest.Function) -> bool | None:
     """Run pytest.mark.asyncio tests without an external pytest plugin."""
 
     if "asyncio" not in pyfuncitem.keywords or not inspect.iscoroutinefunction(pyfuncitem.obj):

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 from collections.abc import Mapping
 from dataclasses import asdict, is_dataclass
 from typing import TYPE_CHECKING, Any
@@ -57,6 +58,13 @@ def _transcript_summary(message_count: int, response: AdapterMessageResponse) ->
     }
 
 
+async def _adapter_capabilities(adapter: ProviderAdapter) -> Any:
+    capabilities = adapter.capabilities()
+    if inspect.isawaitable(capabilities):
+        return await capabilities
+    return capabilities
+
+
 async def _adapter_for_non_streaming(
     *,
     provider_name: str,
@@ -68,7 +76,7 @@ async def _adapter_for_non_streaming(
     registry = adapter_registry or registry_from_adapters(adapters)
     try:
         adapter = await registry.require_capability(provider_name, settings, "supports_non_streaming_messages")
-        capabilities = await adapter.capabilities()
+        capabilities = await _adapter_capabilities(adapter)
         if capabilities.supports_usage_metadata is not True or capabilities.supports_error_normalization is not True:
             raise AdapterRegistryError("Required adapter capability is not supported.", status_code=400)
         return adapter

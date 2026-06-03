@@ -29,10 +29,17 @@ MODEL_ALIAS = "glm51-with-gpt55-advisor"
 def pytest_pyfunc_call(pyfuncitem: pytest.Function) -> bool | None:
     """Run pytest.mark.asyncio tests without an external pytest plugin."""
 
-    if "asyncio" not in pyfuncitem.keywords or not inspect.iscoroutinefunction(pyfuncitem.obj):
+    if pyfuncitem.get_closest_marker("asyncio") is None:
         return None
-    kwargs = {name: pyfuncitem.funcargs[name] for name in pyfuncitem._fixtureinfo.argnames}
-    asyncio.run(pyfuncitem.obj(**kwargs))
+    test_function = pyfuncitem.obj
+    if not inspect.iscoroutinefunction(test_function):
+        return None
+    funcargs = {
+        arg: pyfuncitem.funcargs[arg]
+        for arg in pyfuncitem._fixtureinfo.argnames
+        if arg in pyfuncitem.funcargs
+    }
+    asyncio.run(test_function(**funcargs))
     return True
 
 

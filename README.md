@@ -23,5 +23,6 @@ Advisor Mode 的思想可追溯到多类 Agent 研究与系统设计：
 
 ## 参考文档
 
+- [Claude Code smoke acceptance path](docs/claude-code-smoke.md)：Phase 4 本地 gateway 配置、`/v1/messages` non-stream/streaming/advisor smoke、safe failure check，以及 Claude Code endpoint syntax verification checkpoint。
 - [The advisor strategy: Give agents an intelligence boost](https://claude.com/blog/the-advisor-strategy)
 - [Advisor tool | Claude API Docs](https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool)

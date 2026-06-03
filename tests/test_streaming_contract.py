@@ -7,7 +7,7 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 
-from llm_gateway_advisor.adapters.base import AdapterStreamEvent
+from llm_gateway_advisor.adapters.base import AdapterMessageRequest, AdapterStreamEvent
 from llm_gateway_advisor.config.settings import Settings
 from llm_gateway_advisor.services.streaming import orchestrate_stream
 
@@ -49,7 +49,72 @@ def _payload(events: list[tuple[str, dict[str, Any]]], event_name: str, *, block
     raise AssertionError(f"missing event {event_name} block_type={block_type}")
 
 
-def test_streaming_resource_timeout_stops_stalled_executor_stream() -> None:
+
+
+class RecordingAdvisorAdapter:
+    def __init__(self) -> None:
+        self.calls = 0
+
+    async def complete(self, request):
+        self.calls += 1
+        raise AssertionError("advisor adapter must not be called for malformed JSON")
+
+
+async def _malformed_advisor_json_stream():
+    yield AdapterStreamEvent(event_type="message_start", message_id="msg_malformed")
+    yield AdapterStreamEvent(
+        event_type="content_block_start",
+        block_index=0,
+        block_type="tool_use",
+        delta={"type": "tool_use", "name": "advisor", "tool_name": "advisor"},
+        tool_use_id="toolu_malformed",
+    )
+    yield AdapterStreamEvent(
+        event_type="content_block_delta",
+        block_index=0,
+        delta={"type": "input_json_delta", "partial_json": '{"question": '},
+    )
+    yield AdapterStreamEvent(event_type="content_block_stop", block_index=0, block_type="tool_use")
+    yield AdapterStreamEvent(event_type="content_block_start", block_index=1, block_type="text")
+    yield AdapterStreamEvent(event_type="content_block_delta", block_index=1, delta={"text": "resumed"})
+    yield AdapterStreamEvent(event_type="content_block_stop", block_index=1, block_type="text")
+    yield AdapterStreamEvent(event_type="message_stop", message_id="msg_malformed", stop_reason="end_turn")
+
+
+def test_streaming_malformed_advisor_json_injects_terminal_error_tool_result() -> None:
+    advisor_adapter = RecordingAdvisorAdapter()
+
+    def build_advisor_request(invocation) -> AdapterMessageRequest:
+        input_value = invocation.complete_input
+        return AdapterMessageRequest(
+            request_id="req_malformed",
+            client_model_alias="glm51-with-gpt55-advisor",
+            provider_model="advisor-model",
+            messages=[{"role": "user", "content": str(input_value)}],
+            max_tokens=64,
+        )
+
+    async def collect_events() -> list[AdapterStreamEvent]:
+        events: list[AdapterStreamEvent] = []
+        async for event in orchestrate_stream(
+            _malformed_advisor_json_stream(),
+            advisor_adapter,  # type: ignore[arg-type]
+            build_advisor_request,
+        ):
+            events.append(event)
+        return events
+
+    events = asyncio.run(collect_events())
+    result_start = next(event for event in events if event.event_type == "content_block_start" and event.block_type == "tool_result")
+    result_stop = next(event for event in events if event.event_type == "content_block_stop" and event.block_type == "tool_result")
+
+    assert advisor_adapter.calls == 0
+    assert result_start.tool_use_id == "toolu_malformed"
+    assert result_start.delta is not None
+    assert result_start.delta["tool_use_id"] == "toolu_malformed"
+    assert result_start.delta["is_error"] is True
+    assert result_stop.tool_use_id == "toolu_malformed"
+    assert events[-1].event_type == "message_stop"
     async def stalled_executor_stream():
         await asyncio.sleep(10)
         yield AdapterStreamEvent(event_type="message_stop")

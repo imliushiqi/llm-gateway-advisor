@@ -221,8 +221,8 @@ async def create_message(
 
     try:
         _require_gateway_auth(settings, authorization, request_id)
-        unsupported_fields = ("tool_choice", "thinking", "service_tier", "output_config")
-        if any(field in raw_body for field in unsupported_fields) or (raw_body.get("stream") is not True and "tools" in raw_body):
+        unsupported_fields = ("tools", "tool_choice", "thinking", "service_tier", "output_config")
+        if any(field in raw_body for field in unsupported_fields):
             raise GatewayError(
                 error_type=UNSUPPORTED_FEATURE,
                 message="Requested feature is not supported in Phase 1.",
@@ -234,8 +234,6 @@ async def create_message(
             validation_body.pop("metadata", None)
             validation_body.pop("user_id", None)
             validation_body.pop("user", None)
-            if validation_body.get("stream") is True:
-                validation_body.pop("tools", None)
             body = MessagesRequest.model_validate(validation_body)
         except ValidationError as exc:
             raise GatewayError(
@@ -247,7 +245,7 @@ async def create_message(
         ledger_context = _ledger_context(raw_body, request)
         log_event(logger, "request.start", request_id=request_id, route_alias=body.model)
         if body.stream:
-            response = _create_streaming_response(
+            response = await _create_streaming_response(
                 request_id,
                 body,
                 settings,
@@ -289,7 +287,7 @@ def _registry_error(exc: AdapterRegistryError, request_id: str, provider_name: s
     )
 
 
-def _create_streaming_response(
+async def _create_streaming_response(
     request_id: str,
     body: MessagesRequest,
     settings: Any,
@@ -312,16 +310,19 @@ def _create_streaming_response(
 
     registry = adapter_registry or registry_from_adapters(adapters)
 
-    async def sse_event_generator() -> Any:
-        try:
-            executor_adapter = await registry.require_capability(route.executor.provider, settings, "supports_streaming_messages")
-            advisor_adapter = await registry.require_capability(route.advisor.provider, settings, "supports_non_streaming_messages")
-            advisor_capabilities = await advisor_adapter.capabilities()
-            if advisor_capabilities.supports_tool_use_blocks is not True:
-                raise AdapterRegistryError("Tool use blocks are not supported by this adapter.", status_code=400)
-        except AdapterRegistryError as exc:
-            raise _registry_error(exc, request_id, route.executor.provider) from exc
+    try:
+        executor_adapter = await registry.require_capability(route.executor.provider, settings, "supports_streaming_messages")
+    except AdapterRegistryError as exc:
+        raise _registry_error(exc, request_id, route.executor.provider) from exc
+    try:
+        advisor_adapter = await registry.require_capability(route.advisor.provider, settings, "supports_non_streaming_messages")
+        advisor_capabilities = await advisor_adapter.capabilities()
+        if advisor_capabilities.supports_tool_use_blocks is not True:
+            raise AdapterRegistryError("Tool use blocks are not supported by this adapter.", status_code=400)
+    except AdapterRegistryError as exc:
+        raise _registry_error(exc, request_id, route.advisor.provider) from exc
 
+    async def sse_event_generator() -> Any:
         executor_request = AdapterMessageRequest(
             request_id=request_id,
             client_model_alias=body.model,
@@ -362,6 +363,7 @@ def _create_streaming_response(
             ledger=request.app.state.ledger,
             session_id=ledger_context.gateway_session_id,
             request_message_count=len(body.messages),
+            request_id=request_id,
         ):
             yield _render_sse(ServerSentEvent(event=event.event_type, data=_stream_event_payload(event)))
 

@@ -3,11 +3,13 @@ from __future__ import annotations
 import asyncio
 import json
 import time
+from dataclasses import replace
 from typing import Any
 
 from fastapi.testclient import TestClient
 
 from llm_gateway_advisor.adapters.base import AdapterMessageRequest, AdapterStreamEvent
+from llm_gateway_advisor.app import create_app
 from llm_gateway_advisor.config.settings import Settings
 from llm_gateway_advisor.services.streaming import orchestrate_stream
 
@@ -135,6 +137,44 @@ def test_streaming_malformed_advisor_json_injects_terminal_error_tool_result() -
 
     assert events == []
     assert time.monotonic() - started_at < 1
+
+
+def test_streaming_advisor_capability_failure_reports_advisor_provider(
+    settings,
+    streaming_fixture_dir,
+    message_fixture_dir,
+    streaming_hold_fixture: dict[str, Any],
+) -> None:
+    from llm_gateway_advisor.adapters.fake import FakeProviderAdapter
+
+    class NoToolUseAdvisor(FakeProviderAdapter):
+        async def capabilities(self):
+            return replace(await super().capabilities(), supports_tool_use_blocks=False)
+
+    executor = FakeProviderAdapter(
+        fixture_dir=streaming_fixture_dir,
+        fixture_id="stream_tool_use_advisor_hold",
+        provider_name="fake-executor",
+    )
+    advisor = NoToolUseAdvisor(
+        fixture_dir=message_fixture_dir,
+        fixture_id="non_stream_text_minimal",
+        provider_name="fake-advisor",
+    )
+    app = create_app(settings=settings, adapters={"fake": executor, "fake-advisor": advisor})
+    settings.routes["glm51-with-gpt55-advisor"].advisor.provider = "fake-advisor"
+    client = TestClient(app)
+
+    with client.stream(
+        streaming_hold_fixture["input"]["method"],
+        streaming_hold_fixture["input"]["path"],
+        json=streaming_hold_fixture["input"]["body"],
+    ) as response:
+        assert response.status_code == 400
+        body = json.loads(response.read())
+
+    assert body["error"]["provider"]["name"] == "fake-advisor"
+
 
 
 def test_streaming_resource_timeout_has_positive_ingress_default() -> None:

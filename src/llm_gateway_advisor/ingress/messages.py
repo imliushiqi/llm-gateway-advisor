@@ -12,14 +12,16 @@ from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from llm_gateway_advisor.adapters.base import AdapterMessageRequest, AdapterStreamEvent
+from llm_gateway_advisor.adapters.registry import AdapterRegistryError, registry_from_adapters
 from llm_gateway_advisor.ingress.errors import (
+    AUTHENTICATION_ERROR,
+    GatewayError,
     INVALID_REQUEST_ERROR,
     PROVIDER_UNAVAILABLE,
     ROUTE_NOT_FOUND,
     UNSUPPORTED_FEATURE,
-    AUTHENTICATION_ERROR,
-    GatewayError,
 )
+from llm_gateway_advisor.ledger.session import LedgerContext, metadata_identity_from_body
 from llm_gateway_advisor.observability.logging import get_logger, log_event
 from llm_gateway_advisor.services.messages import (
     _message_param_to_mapping,
@@ -154,6 +156,17 @@ def _require_gateway_auth(settings: Any, authorization: str | None, request_id: 
         )
 
 
+def _ledger_context(raw_body: dict[str, Any], request: Request) -> LedgerContext:
+    ledger = request.app.state.ledger
+    settings = request.app.state.settings
+    identity = metadata_identity_from_body(
+        raw_body,
+        settings.ledger.metadata_identity_fields,
+        settings.ledger.user_identity_fields,
+    )
+    return ledger.context_for_request(identity, inbound_headers=request.headers)
+
+
 @router.post("/v1/messages", response_model=None)
 async def create_message(
     raw_body: dict[str, Any],
@@ -166,11 +179,12 @@ async def create_message(
     request.state.request_id = request_id
     settings = request.app.state.settings
     adapters = request.app.state.adapters
+    adapter_registry = getattr(request.app.state, "adapter_registry", None)
     logger = get_logger()
 
     try:
         _require_gateway_auth(settings, authorization, request_id)
-        unsupported_fields = ("tool_choice", "thinking", "metadata", "service_tier", "output_config")
+        unsupported_fields = ("tool_choice", "thinking", "service_tier", "output_config")
         if any(field in raw_body for field in unsupported_fields) or (raw_body.get("stream") is not True and "tools" in raw_body):
             raise GatewayError(
                 error_type=UNSUPPORTED_FEATURE,
@@ -180,6 +194,9 @@ async def create_message(
             )
         try:
             validation_body = dict(raw_body)
+            validation_body.pop("metadata", None)
+            validation_body.pop("user_id", None)
+            validation_body.pop("user", None)
             if validation_body.get("stream") is True:
                 validation_body.pop("tools", None)
             body = MessagesRequest.model_validate(validation_body)
@@ -190,12 +207,21 @@ async def create_message(
                 status_code=400,
                 request_id=request_id,
             ) from exc
+        ledger_context = _ledger_context(raw_body, request)
         log_event(logger, "request.start", request_id=request_id, route_alias=body.model)
         if body.stream:
-            response = _create_streaming_response(request_id, body, settings, adapters)
+            response = _create_streaming_response(request_id, body, settings, adapters, adapter_registry, request, ledger_context)
             log_event(logger, "request.end", request_id=request_id, route_alias=body.model, status_code=200)
             return response
-        response = await handle_messages_create(request_id, body, settings, adapters)
+        response = await handle_messages_create(
+            request_id,
+            body,
+            settings,
+            adapters,
+            adapter_registry=adapter_registry,
+            ledger=request.app.state.ledger,
+            session_id=ledger_context.gateway_session_id,
+        )
         log_event(logger, "request.end", request_id=request_id, route_alias=body.model, status_code=200)
         return response
     except GatewayError as exc:
@@ -205,11 +231,25 @@ async def create_message(
         raise
 
 
+def _registry_error(exc: AdapterRegistryError, request_id: str, provider_name: str) -> GatewayError:
+    error_type = PROVIDER_UNAVAILABLE if exc.status_code >= 500 else UNSUPPORTED_FEATURE
+    return GatewayError(
+        error_type=error_type,
+        message=exc.message,
+        status_code=exc.status_code,
+        request_id=request_id,
+        provider_name=provider_name,
+    )
+
+
 def _create_streaming_response(
     request_id: str,
     body: MessagesRequest,
     settings: Any,
     adapters: dict[str, Any],
+    adapter_registry: Any,
+    request: Request,
+    ledger_context: LedgerContext,
 ) -> EventSourceResponse:
     try:
         route = settings.routes[body.model]
@@ -221,49 +261,56 @@ def _create_streaming_response(
             request_id=request_id,
         ) from exc
 
-    try:
-        executor_adapter = adapters[route.executor.provider]
-        advisor_adapter = adapters[route.advisor.provider]
-    except KeyError as exc:
-        raise GatewayError(
-            error_type=PROVIDER_UNAVAILABLE,
-            message="Configured provider is unavailable.",
-            status_code=503,
-            request_id=request_id,
-        ) from exc
-
-    executor_request = AdapterMessageRequest(
-        request_id=request_id,
-        client_model_alias=body.model,
-        provider_model=route.executor.model,
-        messages=[_message_param_to_mapping(message) for message in body.messages],
-        system=_system_to_provider_value(body.system),
-        max_tokens=body.max_tokens,
-        stream=True,
-        temperature=body.temperature,
-        stop_sequences=body.stop_sequences,
-        metadata={"tools": [_advisor_tool_definition()]},
-    )
-
-    def advisor_request_builder(invocation: AdvisorToolBlock) -> AdapterMessageRequest:
-        input_value = invocation.complete_input
-        question = input_value.get("question") if isinstance(input_value, dict) else None
-        return AdapterMessageRequest(
-            request_id=request_id,
-            client_model_alias=body.model,
-            provider_model=route.advisor.model,
-            messages=[{"role": "user", "content": str(question or input_value)}],
-            system="Give concise strategic advice for the coding agent. Focus on tradeoffs and next actions.",
-            max_tokens=body.max_tokens,
-            stream=False,
-        )
+    registry = adapter_registry or registry_from_adapters(adapters)
 
     async def sse_event_generator() -> Any:
+        try:
+            executor_adapter = await registry.require_capability(route.executor.provider, settings, "supports_streaming_messages")
+            advisor_adapter = await registry.require_capability(route.advisor.provider, settings, "supports_non_streaming_messages")
+            advisor_capabilities = await advisor_adapter.capabilities()
+            if advisor_capabilities.supports_tool_use_blocks is not True:
+                raise AdapterRegistryError("Tool use blocks are not supported by this adapter.", status_code=400)
+        except AdapterRegistryError as exc:
+            raise _registry_error(exc, request_id, route.executor.provider) from exc
+
+        executor_request = AdapterMessageRequest(
+            request_id=request_id,
+            client_model_alias=body.model,
+            provider_model=route.executor.model,
+            messages=[_message_param_to_mapping(message) for message in body.messages],
+            system=_system_to_provider_value(body.system),
+            max_tokens=body.max_tokens,
+            stream=True,
+            temperature=body.temperature,
+            stop_sequences=body.stop_sequences,
+            metadata={"tools": [_advisor_tool_definition()]},
+        )
+
+        def advisor_request_builder(invocation: AdvisorToolBlock) -> AdapterMessageRequest:
+            input_value = invocation.complete_input
+            question = input_value.get("question") if isinstance(input_value, dict) else None
+            return AdapterMessageRequest(
+                request_id=request_id,
+                client_model_alias=body.model,
+                provider_model=route.advisor.model,
+                messages=[{"role": "user", "content": str(question or input_value)}],
+                system="Give concise strategic advice for the coding agent. Focus on tradeoffs and next actions.",
+                max_tokens=body.max_tokens,
+                stream=False,
+            )
+
         async for event in orchestrate_stream(
             executor_adapter.stream(executor_request),
             advisor_adapter,
             advisor_request_builder,
             stream_timeout_seconds=settings.ingress.stream_timeout_seconds,
+            executor_provider=route.executor.provider,
+            executor_model=route.executor.model,
+            advisor_provider=route.advisor.provider,
+            advisor_model=route.advisor.model,
+            ledger=request.app.state.ledger,
+            session_id=ledger_context.gateway_session_id,
+            request_message_count=len(body.messages),
         ):
             yield _render_sse(ServerSentEvent(event=event.event_type, data=_stream_event_payload(event)))
 

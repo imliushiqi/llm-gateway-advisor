@@ -6,8 +6,20 @@ from typing import get_type_hints
 
 import pytest
 
-from llm_gateway_advisor.adapters.base import AdapterContentBlock, AdapterUsage
-from llm_gateway_advisor.services.gateway import GatewayRequest, GatewayResponse, GatewayStreamEvent
+from llm_gateway_advisor.adapters.base import AdapterContentBlock, AdapterError, AdapterMessageResponse, AdapterUsage
+from llm_gateway_advisor.adapters.fake import FakeProviderAdapter
+from llm_gateway_advisor.adapters.registry import AdapterRegistry
+from llm_gateway_advisor.config.settings import ProviderEndpoint, RouteConfig, Settings
+from llm_gateway_advisor.ingress.errors import (
+    INVALID_TRANSCRIPT_ERROR,
+    PROVIDER_CONTRACT_ERROR,
+    PROVIDER_UNAVAILABLE,
+    ROUTE_NOT_FOUND,
+    UNSUPPORTED_FEATURE,
+    GatewayError,
+)
+from llm_gateway_advisor.ledger.session import SessionLedger
+from llm_gateway_advisor.services.gateway import GatewayRequest, GatewayResponse, GatewayStreamEvent, complete
 from llm_gateway_advisor.transcript.conversion import build_transcript_from_messages
 
 
@@ -132,3 +144,202 @@ def test_core_modules_other_than_legacy_messages_service_do_not_import_messages_
                 if line.startswith("import ") or line.startswith("from ")
             ]
             assert not any("llm_gateway_advisor.ingress.messages" in line for line in imports), source_path
+
+
+def _gateway_settings() -> Settings:
+    return Settings(
+        routes={
+            "gateway-alias": RouteConfig(
+                executor=ProviderEndpoint(provider="fake", model="fake-executor-model"),
+                advisor=ProviderEndpoint(provider="fake", model="fake-advisor-model"),
+            )
+        },
+        providers={"fake": {"enabled": True, "adapter": "fake"}},
+        gateway_token=None,
+    )
+
+
+def _gateway_request(messages: list[dict[str, object]] | None = None) -> GatewayRequest:
+    return GatewayRequest(
+        request_id="req_gateway",
+        client_model_alias="gateway-alias",
+        transcript=build_transcript_from_messages(messages or [{"role": "user", "content": "hello"}], request_id="req_gateway"),
+        max_tokens=64,
+    )
+
+
+class RecordingRegistry(AdapterRegistry):
+    def __init__(self, adapter: object) -> None:
+        super().__init__(allowed_adapters={"fake"}, factories={"fake": lambda config: adapter})
+        self.required: list[tuple[str, str]] = []
+
+    async def require_capability(self, provider_name: str, settings: Settings, capability_name: str):
+        self.required.append((provider_name, capability_name))
+        return await super().require_capability(provider_name, settings, capability_name)
+
+
+@pytest.mark.asyncio
+async def test_complete_normalizes_response_after_registry_gated_adapter_call(message_fixture_dir: Path) -> None:
+    adapter = FakeProviderAdapter(fixture_dir=message_fixture_dir, fixture_id="non_stream_text_minimal")
+    registry = RecordingRegistry(adapter)
+
+    response = await complete(_gateway_request(), _gateway_settings(), {}, adapter_registry=registry)
+
+    assert response.content_blocks[0].text == "The gateway coordinates executor and advisor model calls behind an Anthropic-compatible local API."
+    assert response.usage.input_tokens == 12
+    assert response.usage.output_tokens == 34
+    assert registry.required == [("fake", "supports_non_streaming_messages")]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("request", "registry", "adapter", "expected"),
+    [
+        (
+            GatewayRequest(
+                request_id="req_unknown",
+                client_model_alias="unknown-alias",
+                transcript=build_transcript_from_messages([], request_id="req_unknown"),
+            ),
+            None,
+            None,
+            (ROUTE_NOT_FOUND, 400, "req_unknown", None),
+        ),
+        (
+            _gateway_request(
+                [
+                    {"role": "assistant", "content": [{"type": "tool_use", "tool_use_id": "tool_1"}]},
+                    {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "tool_1"}]},
+                    {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "tool_1"}]},
+                ]
+            ),
+            None,
+            None,
+            (INVALID_TRANSCRIPT_ERROR, 400, "req_gateway", None),
+        ),
+    ],
+)
+async def test_complete_preserves_route_and_transcript_error_classification(
+    request: GatewayRequest,
+    registry: AdapterRegistry | None,
+    adapter: object | None,
+    expected: tuple[str, int, str, str | None],
+) -> None:
+    del adapter
+    with pytest.raises(GatewayError) as captured:
+        await complete(request, _gateway_settings(), {}, adapter_registry=registry)
+
+    error = captured.value
+    assert (error.error_type, error.status_code, error.request_id, error.provider_name) == expected
+
+
+@pytest.mark.asyncio
+async def test_complete_preserves_registry_and_adapter_error_classification(message_fixture_dir: Path) -> None:
+    adapter = FakeProviderAdapter(fixture_dir=message_fixture_dir, fixture_id="provider_error_normalized")
+    registry = RecordingRegistry(adapter)
+
+    with pytest.raises(GatewayError) as captured:
+        await complete(_gateway_request(), _gateway_settings(), {}, adapter_registry=registry)
+
+    error = captured.value
+    assert (error.error_type, error.status_code, error.request_id, error.provider_name) == (
+        PROVIDER_UNAVAILABLE,
+        503,
+        "req_gateway",
+        "fake",
+    )
+
+
+@pytest.mark.asyncio
+async def test_complete_rejects_missing_required_capability(message_fixture_dir: Path) -> None:
+    class UnsupportedAdapter(FakeProviderAdapter):
+        async def capabilities(self):
+            capabilities = await super().capabilities()
+            return capabilities.__class__(
+                supports_non_streaming_messages=True,
+                supports_streaming_messages=capabilities.supports_streaming_messages,
+                supports_tool_use_blocks=capabilities.supports_tool_use_blocks,
+                supports_usage_metadata=False,
+                supports_error_normalization=capabilities.supports_error_normalization,
+                provider_family=capabilities.provider_family,
+            )
+
+    adapter = UnsupportedAdapter(fixture_dir=message_fixture_dir)
+    with pytest.raises(GatewayError) as captured:
+        await complete(_gateway_request(), _gateway_settings(), {}, adapter_registry=RecordingRegistry(adapter))
+
+    error = captured.value
+    assert (error.error_type, error.status_code, error.request_id, error.provider_name) == (
+        UNSUPPORTED_FEATURE,
+        400,
+        "req_gateway",
+        "fake",
+    )
+
+
+@pytest.mark.asyncio
+async def test_complete_rejects_provider_content_without_text(message_fixture_dir: Path) -> None:
+    class NoTextAdapter(FakeProviderAdapter):
+        async def complete(self, request):
+            del request
+            return AdapterMessageResponse(
+                message_id="msg_no_text",
+                role="assistant",
+                content_blocks=[AdapterContentBlock(type="tool_use", data={"name": "advisor"})],
+                stop_reason="end_turn",
+                stop_sequence=None,
+                usage=AdapterUsage(),
+            )
+
+    with pytest.raises(GatewayError) as captured:
+        await complete(
+            _gateway_request(),
+            _gateway_settings(),
+            {},
+            adapter_registry=RecordingRegistry(NoTextAdapter(fixture_dir=message_fixture_dir)),
+        )
+
+    error = captured.value
+    assert (error.error_type, error.status_code, error.request_id, error.provider_name) == (
+        PROVIDER_CONTRACT_ERROR,
+        502,
+        "req_gateway",
+        "fake",
+    )
+
+
+@pytest.mark.asyncio
+async def test_complete_finalizes_only_safe_ledger_metadata(message_fixture_dir: Path) -> None:
+    adapter = FakeProviderAdapter(fixture_dir=message_fixture_dir, fixture_id="non_stream_text_minimal")
+    ledger = SessionLedger()
+    session_id = ledger.resolve_or_create({"thread_id": "thread_123"}).gateway_session_id
+    request = GatewayRequest(
+        request_id="req_gateway",
+        client_model_alias="gateway-alias",
+        transcript=build_transcript_from_messages([{"role": "user", "content": "hello"}], request_id="req_gateway"),
+        max_tokens=64,
+        forwarded_headers={"authorization": "Bearer secret"},
+        session_id=session_id,
+    )
+
+    await complete(request, _gateway_settings(), {}, adapter_registry=RecordingRegistry(adapter), ledger=ledger)
+
+    entry = ledger.context_for(session_id).entry
+    assert entry is not None
+    assert entry.transcript_summary == {
+        "message_count": 2,
+        "assistant_message_id": "msg_non_stream_text_minimal",
+        "stop_reason": "end_turn",
+    }
+    assert entry.usage_summary is not None
+    assert entry.provider_roles == [{"role": "executor", "provider": "fake", "model": "fake-executor-model"}]
+    assert "authorization" not in str(entry.transcript_summary)
+    assert "secret" not in str(entry.usage_summary)
+
+
+def test_legacy_messages_service_has_no_ingress_wire_dependency() -> None:
+    source = Path("src/llm_gateway_advisor/services/messages.py").read_text()
+    assert "llm_gateway_advisor.ingress.messages" not in source
+    assert "MessagesResponse" not in source
+    assert "TextBlock" not in source
+    assert "TokenUsage" not in source

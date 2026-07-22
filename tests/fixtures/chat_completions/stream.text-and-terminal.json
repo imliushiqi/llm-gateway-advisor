@@ -1,0 +1,17 @@
+{
+  "fixture_id": "chat_stream_text_terminal",
+  "input": {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "glm51-with-gpt55-advisor",
+      "stream": true,
+      "messages": [{"role": "user", "content": "Say hello."}]
+    }
+  },
+  "expected_frames": [
+    {"id": "chatcmpl_text_001", "object": "chat.completion.chunk", "created": 0, "model": "glm51-with-gpt55-advisor", "choices": [{"index": 0, "delta": {"role": "assistant", "content": "Hello "}, "finish_reason": null}], "usage": null},
+    {"id": "chatcmpl_text_001", "object": "chat.completion.chunk", "created": 0, "model": "glm51-with-gpt55-advisor", "choices": [{"index": 0, "delta": {"content": "world"}, "finish_reason": null}], "usage": null},
+    {"id": "chatcmpl_text_001", "object": "chat.completion.chunk", "created": 0, "model": "glm51-with-gpt55-advisor", "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}], "usage": null},
+    "[DONE]"
+  ]
+}

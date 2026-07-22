@@ -1,0 +1,17 @@
+{
+  "fixture_id": "chat_stream_advisor_hold_resume",
+  "input": {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "glm51-with-gpt55-advisor",
+      "stream": true,
+      "messages": [{"role": "user", "content": "Consult the advisor."}]
+    }
+  },
+  "expected_frames": [
+    {"id": "chatcmpl_advisor_001", "object": "chat.completion.chunk", "created": 0, "model": "glm51-with-gpt55-advisor", "choices": [{"index": 0, "delta": {"role": "assistant", "content": "Before advice. "}, "finish_reason": null}], "usage": null},
+    {"id": "chatcmpl_advisor_001", "object": "chat.completion.chunk", "created": 0, "model": "glm51-with-gpt55-advisor", "choices": [{"index": 0, "delta": {"content": "After advice."}, "finish_reason": null}], "usage": null},
+    {"id": "chatcmpl_advisor_001", "object": "chat.completion.chunk", "created": 0, "model": "glm51-with-gpt55-advisor", "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}], "usage": null},
+    "[DONE]"
+  ]
+}

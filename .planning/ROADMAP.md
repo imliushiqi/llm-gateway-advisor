@@ -5,7 +5,7 @@ Last updated: 2026-07-23
 ## Milestones
 
 - ✅ **v1.0 — Advisor-Orchestrating Local Gateway** — Phases P0–P4，shipped 2026-07-23，24 plans。完整归档见 `.planning/milestones/v1.0-ROADMAP.md`。
-- 📋 **v2.0 — Production-Ready Multi-Agent Gateway** — Phases P5–P11，planned。
+- 📋 **v2.0 — Production-Ready Multi-Agent Gateway** — Phases P5–P11，executing。
 
 ## Planning Approach
 
@@ -144,7 +144,7 @@ v2.0 从已交付的 Anthropic + Claude Code 窄路径扩展为可日常运行�
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
 | P0–P4 | v1.0 | 24/24 | Complete | 2026-07-23 |
-| P5. Shared Gateway Seam | v2.0 | 0/TBD | Not started | - |
+| P5. Shared Gateway Seam | v2.0 | 1/1 | Complete | 2026-07-22 |
 | P6. Durable Session Ledger | v2.0 | 0/TBD | Not started | - |
 | P7. Hard Budget Enforcement | v2.0 | 0/TBD | Not started | - |
 | P8. Provider Presets & Tool Normalization | v2.0 | 0/TBD | Not started | - |

@@ -9,8 +9,8 @@ Requirements for the v2.0 milestone. Each maps to roadmap phases.
 
 ### Gateway Core Seam (SEAM)
 
-- [ ] **SEAM-01**: Gateway 内部存在 protocol-neutral 的请求/响应/流事件契约（`GatewayRequest` / `GatewayResponse` / `GatewayStreamEvent`），Anthropic `/v1/messages` ingress 作为第一个 wire translator 接入，业务流程（transcript / orchestration / usage / ledger）不再感知 ingress 协议细节。
-- [ ] **SEAM-02**: v1.0 的既有 golden test suite（168 tests）在 seam 重构后原样通过，作为不可变 baseline gate，后续每个 phase 的 exit criteria 都包含该 gate。
+- [x] **SEAM-01**: Gateway 内部存在 protocol-neutral 的请求/响应/流事件契约（`GatewayRequest` / `GatewayResponse` / `GatewayStreamEvent`），Anthropic `/v1/messages` ingress 作为第一个 wire translator 接入，业务流程（transcript / orchestration / usage / ledger）不再感知 ingress 协议细节。
+- [x] **SEAM-02**: v1.0 的既有 golden test suite（168 tests）在 seam 重构后原样通过，作为不可变 baseline gate，后续每个 phase 的 exit criteria 都包含该 gate。
 
 ### OpenAI Ingress (OAI)
 
@@ -90,8 +90,8 @@ Which phases cover which requirements.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| SEAM-01 | Phase 5 — Shared Gateway Seam | Pending |
-| SEAM-02 | Phase 5 — Shared Gateway Seam | Pending |
+| SEAM-01 | Phase 5 — Shared Gateway Seam | Complete |
+| SEAM-02 | Phase 5 — Shared Gateway Seam | Complete |
 | PERS-01 | Phase 6 — Durable Session Ledger | Pending |
 | PERS-02 | Phase 6 — Durable Session Ledger | Pending |
 | PERS-03 | Phase 6 — Durable Session Ledger | Pending |

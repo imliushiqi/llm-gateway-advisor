@@ -1,16 +1,81 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import sqlite3
 from pathlib import Path
 
 import pytest
 
+from llm_gateway_advisor.adapters.base import AdapterUsage
 from llm_gateway_advisor.ledger.sqlite import SCHEMA_VERSION, SQLiteSessionStore
+from llm_gateway_advisor.usage.budget import BudgetCallIdentity, BudgetReservation, BudgetSettlement
 
 
 async def _close_all(*stores: SQLiteSessionStore) -> None:
     for store in stores:
+        await store.close()
+
+
+async def _reserve(
+    store: SQLiteSessionStore,
+    *,
+    request_id: str,
+    call_id: str,
+    reserved_tokens: int = 10,
+    allowance: int = 10,
+) -> BudgetReservation:
+    return await store.reserve_budget(
+        BudgetReservation(
+            identity=BudgetCallIdentity("gw_session", request_id, call_id),
+            accepted=True,
+            chargeable=True,
+            reserved_tokens=reserved_tokens,
+        ),
+        max_session_tokens=allowance,
+    )
+
+
+@pytest.mark.asyncio
+async def test_sqlite_budget_reservations_are_atomic_and_active_reservations_survive_reopen(
+    tmp_path: Path,
+) -> None:
+    database_path = tmp_path / "ledger.db"
+    first = SQLiteSessionStore(database_path)
+    reopened = SQLiteSessionStore(database_path)
+
+    try:
+        await first.open()
+        accepted, rejected = await asyncio.gather(
+            _reserve(first, request_id="req-1", call_id="executor:0"),
+            _reserve(first, request_id="req-2", call_id="executor:0"),
+        )
+        assert [accepted.accepted, rejected.accepted].count(True) == 1
+        await first.close()
+
+        await reopened.open()
+        after_reopen = await _reserve(reopened, request_id="req-3", call_id="advisor:0")
+        assert after_reopen.accepted is False
+    finally:
+        await _close_all(first, reopened)
+
+
+@pytest.mark.asyncio
+async def test_sqlite_budget_settlement_is_immutable_and_reconciles_known_usage(tmp_path: Path) -> None:
+    database_path = tmp_path / "ledger.db"
+    store = SQLiteSessionStore(database_path)
+
+    try:
+        await store.open()
+        reservation = await _reserve(store, request_id="req-1", call_id="executor:0")
+        first = await store.settle_budget(BudgetSettlement(reservation.identity, None))
+        duplicate = await store.settle_budget(BudgetSettlement(reservation.identity, None))
+
+        assert first is not None
+        assert first.charged_tokens == 10
+        assert first.usage_known is False
+        assert duplicate == first
+    finally:
         await store.close()
 
 

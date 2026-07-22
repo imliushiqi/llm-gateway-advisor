@@ -1,0 +1,131 @@
+{
+  "preset_id": "deepseek@v1",
+  "preset_schema_version": 1,
+  "capabilities": {
+    "text_streaming": true,
+    "tool_streaming": true,
+    "streaming_usage": true
+  },
+  "non_stream_response": {
+    "id": "deepseek-response",
+    "choices": [
+      {
+        "message": {
+          "role": "assistant",
+          "content": "DeepSeek reply"
+        },
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 3,
+      "completion_tokens": 2,
+      "total_tokens": 5
+    }
+  },
+  "stream_chunks": [
+    {
+      "id": "deepseek-stream",
+      "choices": [
+        {
+          "delta": {
+            "content": "DeepSeek"
+          }
+        }
+      ]
+    },
+    {
+      "id": "deepseek-stream",
+      "choices": [
+        {
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 3,
+        "completion_tokens": 2,
+        "total_tokens": 5
+      }
+    }
+  ],
+  "tool_chunks": [
+    {
+      "id": "deepseek-tool",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "id": "call_advisor",
+                "function": {
+                  "name": "advisor",
+                  "arguments": "{\"question\":\"first "
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "deepseek-tool",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": "second\"}"
+                }
+              },
+              {
+                "index": 1,
+                "id": "call_search",
+                "function": {
+                  "name": "search",
+                  "arguments": "{\"query\":\"docs\"}"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "deepseek-tool",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "tool_calls"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 3,
+        "completion_tokens": 2,
+        "total_tokens": 5
+      }
+    }
+  ],
+  "error": {
+    "message": "provider unavailable",
+    "status_code": 503
+  },
+  "expected_stream_event_types": [
+    "content_block_delta",
+    "message_stop"
+  ],
+  "expected_tool_event_types": [
+    "content_block_start",
+    "content_block_delta",
+    "content_block_delta",
+    "content_block_start",
+    "content_block_delta",
+    "content_block_stop",
+    "content_block_stop",
+    "message_stop"
+  ]
+}

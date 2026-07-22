@@ -1,0 +1,62 @@
+{
+  "preset_id": "glm@v1",
+  "preset_schema_version": 1,
+  "capabilities": {
+    "text_streaming": true,
+    "tool_streaming": false,
+    "streaming_usage": false
+  },
+  "non_stream_response": {
+    "id": "glm-response",
+    "choices": [
+      {
+        "message": {
+          "role": "assistant",
+          "content": "GLM reply"
+        },
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 2,
+      "completion_tokens": 2,
+      "total_tokens": 4
+    }
+  },
+  "stream_chunks": [
+    {
+      "id": "glm-stream",
+      "choices": [
+        {
+          "delta": {
+            "content": "GLM"
+          }
+        }
+      ]
+    },
+    {
+      "id": "glm-stream",
+      "choices": [
+        {
+          "finish_reason": "stop"
+        }
+      ]
+    }
+  ],
+  "tool": {
+    "available": false,
+    "denial_capability": "supports_streaming_tool_use"
+  },
+  "usage": {
+    "available": false,
+    "denial_capability": "supports_streaming_usage"
+  },
+  "error": {
+    "message": "provider unavailable",
+    "status_code": 503
+  },
+  "expected_stream_event_types": [
+    "content_block_delta",
+    "message_stop"
+  ]
+}

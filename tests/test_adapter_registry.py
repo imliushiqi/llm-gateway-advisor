@@ -164,3 +164,45 @@ async def test_unsupported_streaming_capability_rejects_without_fallback() -> No
 
     with pytest.raises(AdapterRegistryError, match="Streaming is not supported by this adapter."):
         await registry.require_capability("anthropic", _settings(), "supports_streaming_messages")
+
+
+@pytest.mark.asyncio
+async def test_false_preset_streaming_tool_capability_rejects_before_adapter_dispatch() -> None:
+    settings = Settings(
+        routes={},
+        providers={"glm": {"enabled": True, "adapter": "openai_compatible", "preset": "glm@v1"}},
+    )
+    calls = 0
+
+    def factory(config):
+        nonlocal calls
+        calls += 1
+        return RecordingAdapter("openai_compatible")
+
+    registry = AdapterRegistry(allowed_adapters={"openai_compatible"}, factories={"openai_compatible": factory})
+
+    with pytest.raises(AdapterRegistryError, match="Streaming tool use is not supported by this adapter."):
+        await registry.require_capability("glm", settings, "supports_streaming_tool_use")
+
+    assert calls == 0
+
+
+@pytest.mark.asyncio
+async def test_false_preset_streaming_usage_capability_rejects_before_adapter_dispatch() -> None:
+    settings = Settings(
+        routes={},
+        providers={"glm": {"enabled": True, "adapter": "openai_compatible", "preset": "glm@v1"}},
+    )
+    calls = 0
+
+    def factory(config):
+        nonlocal calls
+        calls += 1
+        return RecordingAdapter("openai_compatible")
+
+    registry = AdapterRegistry(allowed_adapters={"openai_compatible"}, factories={"openai_compatible": factory})
+
+    with pytest.raises(AdapterRegistryError, match="Streaming usage is not supported by this adapter."):
+        await registry.require_capability("glm", settings, "supports_streaming_usage")
+
+    assert calls == 0

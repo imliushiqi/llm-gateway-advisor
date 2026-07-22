@@ -440,8 +440,33 @@ async def test_stream_gates_executor_and_advisor_capabilities_before_adapter_req
     assert events
     assert registry.required == [
         ("fake", "supports_streaming_messages"),
+        ("fake", "supports_streaming_tool_use"),
         ("fake", "supports_non_streaming_messages"),
     ]
+
+
+@pytest.mark.asyncio
+async def test_stream_rejects_executor_without_streaming_tool_capability_before_dispatch() -> None:
+    class NoStreamingToolAdapter(GatewayStreamAdapter):
+        def __init__(self) -> None:
+            self.stream_calls = 0
+
+        async def capabilities(self):
+            from llm_gateway_advisor.adapters.base import AdapterCapabilities
+
+            return AdapterCapabilities(True, True, True, True, True, "fake", supports_streaming_tool_use=False)
+
+        def stream(self, request):
+            self.stream_calls += 1
+            return super().stream(request)
+
+    adapter = NoStreamingToolAdapter()
+
+    with pytest.raises(GatewayError) as captured:
+        await stream(_gateway_request(), _gateway_settings(), {}, adapter_registry=RecordingRegistry(adapter))
+
+    assert captured.value.error_type == UNSUPPORTED_FEATURE
+    assert adapter.stream_calls == 0
 
 
 def test_gateway_owns_streaming_lifecycle_and_services_remain_wire_neutral() -> None:

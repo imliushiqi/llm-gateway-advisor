@@ -1,0 +1,132 @@
+{
+  "preset_id": "openrouter@v1",
+  "preset_schema_version": 1,
+  "capabilities": {
+    "text_streaming": true,
+    "tool_streaming": true,
+    "streaming_usage": true
+  },
+  "non_stream_response": {
+    "id": "openrouter-response",
+    "choices": [
+      {
+        "message": {
+          "role": "assistant",
+          "content": "OpenRouter reply"
+        },
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 4,
+      "completion_tokens": 3,
+      "total_tokens": 7
+    }
+  },
+  "stream_chunks": [
+    {
+      "id": "openrouter-stream",
+      "choices": [
+        {
+          "delta": {
+            "content": "OpenRouter"
+          }
+        }
+      ]
+    },
+    {
+      "id": "openrouter-stream",
+      "choices": [
+        {
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 4,
+        "completion_tokens": 3,
+        "total_tokens": 7
+      }
+    }
+  ],
+  "tool_chunks": [
+    {
+      "id": "openrouter-tool",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "id": "call_advisor",
+                "function": {
+                  "name": "advisor",
+                  "arguments": "{\"question\":\"first "
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "openrouter-tool",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": "second\"}"
+                }
+              },
+              {
+                "index": 1,
+                "id": "call_search",
+                "function": {
+                  "name": "search",
+                  "arguments": "{\"query\":\"docs\"}"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "openrouter-tool",
+      "choices": [
+        {
+          "index": 0,
+          "finish_reason": "tool_calls"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 4,
+        "completion_tokens": 3,
+        "total_tokens": 7
+      }
+    }
+  ],
+  "error": {
+    "message": "stream interrupted",
+    "status_code": 502,
+    "boundary": "adapter"
+  },
+  "expected_stream_event_types": [
+    "content_block_delta",
+    "message_stop"
+  ],
+  "expected_tool_event_types": [
+    "content_block_start",
+    "content_block_delta",
+    "content_block_delta",
+    "content_block_start",
+    "content_block_delta",
+    "content_block_stop",
+    "content_block_stop",
+    "message_stop"
+  ]
+}

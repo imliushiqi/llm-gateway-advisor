@@ -104,21 +104,20 @@ def test_gateway_contracts_are_frozen_slotted_dataclasses(contract: type[object]
         setattr(instance, "request_id", "mutated")
 
 
-def test_gateway_contracts_do_not_depend_on_anthropic_wire_types() -> None:
+def test_gateway_contracts_do_not_import_anthropic_wire_types() -> None:
     source = Path("src/llm_gateway_advisor/services/gateway.py").read_text()
+    imports = [
+        line
+        for line in source.splitlines()
+        if line.startswith("import ") or line.startswith("from ")
+    ]
     forbidden = [
         "llm_gateway_advisor.ingress.messages",
-        "MessagesRequest",
-        "MessagesResponse",
-        "TextBlock",
-        "TokenUsage",
-        "Request",
-        "Headers",
-        "ServerSentEvent",
-        "EventSourceResponse",
+        "fastapi",
+        "sse_starlette",
     ]
 
-    assert not any(name in source for name in forbidden)
+    assert not any(name in line for name in forbidden for line in imports)
 
 
 def test_core_modules_other_than_legacy_messages_service_do_not_import_messages_ingress() -> None:

@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 09-01-PLAN.md
-last_updated: "2026-07-22T22:47:40Z"
-last_activity: 2026-07-22 -- Completed 09-01 neutral OpenAI tool policy and transcript conversion
+stopped_at: Completed 09-02-PLAN.md
+last_updated: "2026-07-23T06:56:05+08:00"
+last_activity: 2026-07-23 -- Completed 09-02 strict OpenAI Chat Completions non-stream ingress
 progress:
   total_phases: 7
   completed_phases: 4
   total_plans: 17
-  completed_plans: 13
-  percent: 57
+  completed_plans: 14
+  percent: 61
 ---
 
 # STATE
@@ -26,9 +26,9 @@ See: `.planning/PROJECT.md` (updated 2026-07-23)
 ## Current Position
 
 Phase: 09 (OpenAI Chat Completions Ingress) — EXECUTING
-Plan: 2 of 4
-Status: Executing Phase 09 — 09-01 complete
-Last activity: 2026-07-22 -- Completed 09-01 neutral OpenAI tool policy and transcript conversion
+Plan: 3 of 4
+Status: Executing Phase 09 — 09-02 complete
+Last activity: 2026-07-23 -- Completed 09-02 strict OpenAI Chat Completions non-stream ingress
 
 Progress: [██████████] 100%
 
@@ -36,20 +36,20 @@ Progress: [██████████] 100%
 
 **Velocity:**
 
-- Total v2.0 plans completed: 13
-- Average duration: 13.5 min
-- Total execution time: 176 min
+- Total v2.0 plans completed: 14
+- Average duration: 13.6 min
+- Total execution time: 191 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| P5–P11 | 13 | 176 min | 13.5 min |
+| P5–P11 | 14 | 191 min | 13.6 min |
 | 5 | 3 | - | - |
 | 6 | 4 | - | - |
 | 7 | 3 | - | - |
 | 8 | 3 | - | - |
-| 9 | 1 | 14 min | 14 min |
+| 9 | 2 | 29 min | 14.5 min |
 
 **Recent Trend:**
 
@@ -78,7 +78,7 @@ Progress: [██████████] 100%
 - P8 preset boundary: versioned immutable catalog entries own endpoints, secret environment references, approved model aliases, and boolean capabilities; semantic validation rejects contradiction before registry construction.
 - P8 capability enforcement: selected preset declarations reject unavailable streaming tool/usage routes before adapter construction, and advisor injection requires executor streaming-tool support.
 - P9 OpenAI tool policy: GatewayRequest carries neutral client_tool_definitions and tool_choice; shared stream merges them in declaration order with exactly one reserved advisor tool.
-- P9 OpenAI transcript: preserve tool IDs, names, and raw argument strings; role: tool maps to canonical user tool_result and validation runs before dispatch.
+- P9 OpenAI non-stream ingress: use a dedicated strict Pydantic translator and local OpenAI error renderer over `gateway.complete()`; render client model aliases, zero-default usage, and only supported finish reasons.
 - P10 follows both tool surfaces; `AdvisorSchemaPolicy` must not fork orchestration.
 - P11 closes with installable CLI and OpenCode acceptance; Codex remains deferred pending a Responses-wire spike.
 
@@ -102,6 +102,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-22
-Stopped at: Completed 09-01-PLAN.md
+Last session: 2026-07-23
+Stopped at: Completed 09-02-PLAN.md
 Resume file: None

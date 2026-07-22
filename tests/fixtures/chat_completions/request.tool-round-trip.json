@@ -1,0 +1,75 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Read the project files and then search for the gateway configuration."
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "call_read",
+          "type": "function",
+          "function": {
+            "name": "read_file",
+            "arguments": "{\"path\":\"README"
+          }
+        },
+        {
+          "id": "call_search",
+          "type": "function",
+          "function": {
+            "name": "search_code",
+            "arguments": "{\"query\":\"gateway\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call_read",
+      "content": "README.md contents"
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call_search",
+      "content": "src/llm_gateway_advisor/services/gateway.py"
+    }
+  ],
+  "invalid_cases": {
+    "orphan_tool_result": [
+      {
+        "role": "tool",
+        "tool_call_id": "call_missing",
+        "content": "No matching tool call"
+      }
+    ],
+    "duplicate_tool_result": [
+      {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_once",
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "arguments": "{\"path\":\"README.md\"}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_once",
+        "content": "README.md contents"
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_once",
+        "content": "Duplicate result"
+      }
+    ]
+  }
+}

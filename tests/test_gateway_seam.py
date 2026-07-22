@@ -38,6 +38,8 @@ def test_gateway_request_exposes_protocol_neutral_execution_fields() -> None:
         "stop_sequences",
         "forwarded_headers",
         "session_id",
+        "client_tool_definitions",
+        "tool_choice",
     ]:
         assert field_name in hints
 
@@ -396,6 +398,85 @@ class GatewayStreamAdapter:
             stop_sequence=None,
             usage=AdapterUsage(input_tokens=1, output_tokens=2),
         )
+
+
+class RecordingToolPolicyAdapter(GatewayStreamAdapter):
+    def __init__(self) -> None:
+        self.stream_calls = 0
+        self.stream_request = None
+
+    def stream(self, request):
+        self.stream_calls += 1
+        self.stream_request = request
+        return super().stream(request)
+
+
+@pytest.mark.asyncio
+async def test_stream_merges_neutral_client_tools_with_the_reserved_advisor_tool() -> None:
+    adapter = RecordingToolPolicyAdapter()
+    request = GatewayRequest(
+        request_id="req_client_tools",
+        client_model_alias="gateway-alias",
+        transcript=build_transcript_from_messages([{"role": "user", "content": "hello"}], request_id="req_client_tools"),
+        client_tool_definitions=(
+            {"type": "function", "function": {"name": "read_file", "parameters": {"type": "object"}}},
+            {"type": "function", "function": {"name": "search_code", "parameters": {"type": "object"}}},
+        ),
+        tool_choice={"type": "function", "function": {"name": "read_file"}},
+    )
+
+    events = [
+        event
+        async for event in await stream(request, _gateway_settings(), {}, adapter_registry=RecordingRegistry(adapter))
+    ]
+
+    assert events
+    assert adapter.stream_calls == 1
+    assert adapter.stream_request is not None
+    assert [tool["function"]["name"] if tool["type"] == "function" else tool["name"] for tool in adapter.stream_request.metadata["tools"]] == [
+        "read_file",
+        "search_code",
+        "advisor",
+    ]
+    assert adapter.stream_request.metadata["tool_choice"] == {"type": "function", "function": {"name": "read_file"}}
+
+
+@pytest.mark.asyncio
+async def test_stream_rejects_client_advisor_tool_before_adapter_dispatch() -> None:
+    adapter = RecordingToolPolicyAdapter()
+    request = GatewayRequest(
+        request_id="req_reserved_tool",
+        client_model_alias="gateway-alias",
+        transcript=build_transcript_from_messages([{"role": "user", "content": "hello"}], request_id="req_reserved_tool"),
+        client_tool_definitions=(
+            {"type": "function", "function": {"name": "advisor", "parameters": {"type": "object"}}},
+        ),
+    )
+
+    with pytest.raises(GatewayError) as captured:
+        await stream(request, _gateway_settings(), {}, adapter_registry=RecordingRegistry(adapter))
+
+    assert captured.value.error_type == INVALID_TRANSCRIPT_ERROR
+    assert captured.value.status_code == 400
+    assert adapter.stream_calls == 0
+
+
+@pytest.mark.asyncio
+async def test_complete_rejects_invalid_openai_tool_correlation_before_adapter_dispatch(message_fixture_dir: Path) -> None:
+    adapter = FakeProviderAdapter(fixture_dir=message_fixture_dir, fixture_id="non_stream_text_minimal")
+    request = GatewayRequest(
+        request_id="req_orphan_tool_result",
+        client_model_alias="gateway-alias",
+        transcript=build_transcript_from_messages(
+            [{"role": "user", "content": [{"type": "tool_result", "tool_use_id": "call_missing"}]}],
+            request_id="req_orphan_tool_result",
+        ),
+    )
+
+    with pytest.raises(GatewayError) as captured:
+        await complete(request, _gateway_settings(), {}, adapter_registry=RecordingRegistry(adapter))
+
+    assert captured.value.error_type == INVALID_TRANSCRIPT_ERROR
 
 
 @pytest.mark.asyncio

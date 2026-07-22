@@ -42,7 +42,8 @@ def _validate(settings: Settings) -> list[str]:
 
 
 def test_validation_rejects_enabled_budget_without_allowance() -> None:
-    settings = _settings(budget={"enforcement_enabled": True, "max_session_tokens": None})
+    settings = _settings()
+    object.__setattr__(settings.budget, "enforcement_enabled", True)
 
     from llm_gateway_advisor.config.validate import ConfigValidationError
 

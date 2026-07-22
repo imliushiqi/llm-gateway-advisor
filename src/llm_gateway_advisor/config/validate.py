@@ -30,14 +30,28 @@ def validate_settings(settings: Settings) -> list[str]:
     _validate_header_allowlist(settings, errors)
     _validate_providers(settings, errors)
     _validate_routes(settings, errors)
+    _validate_budget(settings, errors)
 
     if errors:
         raise ConfigValidationError(tuple(sorted(errors)))
 
     diagnostics.append(f"validated {len(settings.routes)} route aliases")
     diagnostics.append(f"validated {len(settings.providers)} configured providers")
+    if settings.budget.enforcement_enabled:
+        diagnostics.append(
+            f"budget enforcement enabled with {settings.budget.max_session_tokens} max_session_tokens"
+        )
+    else:
+        diagnostics.append("budget enforcement disabled; provider dispatch remains unchanged")
     diagnostics.append("usage metadata remains provider-reported; budget enforcement is metadata-only")
     return diagnostics
+
+
+def _validate_budget(settings: Settings, errors: list[str]) -> None:
+    if settings.budget.enforcement_enabled and (
+        settings.budget.max_session_tokens is None or settings.budget.max_session_tokens <= 0
+    ):
+        errors.append("budget.max_session_tokens must be positive when budget.enforcement_enabled is true")
 
 
 def _validate_header_allowlist(settings: Settings, errors: list[str]) -> None:

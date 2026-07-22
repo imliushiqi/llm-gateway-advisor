@@ -69,4 +69,16 @@ def test_controller_replaces_cumulative_usage_monotonically_and_preserves_missin
     assert controller.observe(reservation.identity, AdapterUsage(total_tokens=100)) == 100
     assert controller.observe(reservation.identity, AdapterUsage(total_tokens=240)) == 240
     assert controller.observe(reservation.identity, AdapterUsage(total_tokens=180)) == 240
-    assert controller.settle(reservation.identity, observed_usage=None).charged_tokens == 400
+    assert controller.settle(reservation.identity, observed_usage=None).charged_tokens == 240
+
+
+def test_missing_usage_retains_the_conservative_reservation() -> None:
+    policy = BudgetPolicy(enforcement_enabled=True, max_session_tokens=1_000)
+    reservation = policy.reserve(
+        session_id="session-1",
+        request_id="request-1",
+        call_id="advisor:0",
+        max_tokens=400,
+    )
+
+    assert policy.settle(BudgetSettlement(identity=reservation.identity, observed_usage=None)).charged_tokens == 400

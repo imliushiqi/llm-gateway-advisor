@@ -66,6 +66,19 @@ class LedgerConfig(BaseModel):
     max_entries: int = Field(default=1024, gt=0)
 
 
+class BudgetConfig(BaseModel):
+    """Session-level token allowance for optional hard budget enforcement."""
+
+    enforcement_enabled: bool = False
+    max_session_tokens: int | None = Field(default=None, gt=0, le=1_000_000_000)
+
+    @model_validator(mode="after")
+    def require_allowance_when_enabled(self) -> "BudgetConfig":
+        if self.enforcement_enabled and self.max_session_tokens is None:
+            raise ValueError("max_session_tokens must be positive when enforcement is enabled")
+        return self
+
+
 class Settings(BaseSettings):
     """Gateway settings with config-owned routing and optional local auth."""
 
@@ -76,6 +89,7 @@ class Settings(BaseSettings):
     providers: dict[str, dict[str, Any]] = Field(default_factory=dict)
     observability: ObservabilityConfig = Field(default_factory=ObservabilityConfig)
     ledger: LedgerConfig = Field(default_factory=LedgerConfig)
+    budget: BudgetConfig = Field(default_factory=BudgetConfig)
     gateway_token: str | None = Field(default=None, validation_alias="LLM_GATEWAY_TOKEN")
 
     @model_validator(mode="after")

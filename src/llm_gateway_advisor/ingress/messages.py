@@ -122,6 +122,13 @@ def _render_sse(event: ServerSentEvent) -> str:
 
 
 def _stream_event_payload(event: GatewayStreamEvent) -> dict[str, Any]:
+    if event.kind == "budget_exceeded":
+        request_id = event.delta.get("request_id") if event.delta is not None else None
+        return {
+            "type": "error",
+            "error": {"type": "budget_exceeded", "message": "Session token budget exceeded."},
+            "request_id": request_id,
+        }
     payload: dict[str, Any] = {"type": event.kind}
     if event.message_id is not None:
         payload["message_id"] = event.message_id
@@ -326,6 +333,9 @@ async def _create_streaming_response(
 
     async def sse_event_generator() -> Any:
         async for event in gateway_events:
-            yield _render_sse(ServerSentEvent(event=event.kind, data=_stream_event_payload(event)))
+            event_name = "error" if event.kind == "budget_exceeded" else event.kind
+            yield _render_sse(ServerSentEvent(event=event_name, data=_stream_event_payload(event)))
+            if event.kind == "budget_exceeded":
+                return
 
     return EventSourceResponse(sse_event_generator())

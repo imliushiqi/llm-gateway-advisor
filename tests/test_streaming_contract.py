@@ -59,7 +59,7 @@ def _payload(events: list[tuple[str, dict[str, Any]]], event_name: str, *, block
 def test_streaming_budget_terminal_error_is_final_anthropic_frame() -> None:
     rendered = _render_sse(
         ServerSentEvent(
-            event="budget_exceeded",
+            event="error",
             data=_stream_event_payload(
                 GatewayStreamEvent(kind="budget_exceeded", delta={"request_id": "req_budget"})
             ),

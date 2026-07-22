@@ -24,6 +24,7 @@ from llm_gateway_advisor.observability.logging import (
     log_event,
 )
 from llm_gateway_advisor.usage.aggregation import UsageAggregator
+from llm_gateway_advisor.usage.budget import BudgetCallIdentity, BudgetReservation, BudgetSettlement
 
 
 class AdvisorState(Enum):
@@ -176,6 +177,8 @@ async def orchestrate_stream(
     runtime_context: object | None = None,
     finalized_transcript_callback: Callable[[dict[str, Any]], None] | None = None,
     request_id: str | None = None,
+    budget_max_tokens: int | None = None,
+    budget_request_max_tokens: int | None = None,
 ) -> AsyncIterator[AdapterStreamEvent]:
     """Wrap executor stream with advisor hold/result/resume orchestration."""
 
@@ -188,6 +191,11 @@ async def orchestrate_stream(
     aggregator = usage_aggregator or UsageAggregator()
     final_event: AdapterStreamEvent | None = None
     finalized = False
+    budget_executor_identity = (
+        BudgetCallIdentity(session_id, request_id or "", "executor:0")
+        if budget_max_tokens is not None and session_id is not None
+        else None
+    )
 
     iterator = executor_stream.__aiter__()
     while True:
@@ -199,6 +207,23 @@ async def orchestrate_stream(
         event = _remap_event(original_event, injected_block_count)
         if event.usage is not None and executor_provider is not None and executor_model is not None:
             aggregator.record("executor", executor_provider, executor_model, event.usage)
+        if budget_executor_identity is not None and event.usage is not None and event.usage.total_tokens is not None:
+            if event.usage.total_tokens > budget_max_tokens:
+                close = getattr(iterator, "aclose", None)
+                if close is not None:
+                    await close()
+                if ledger is not None:
+                    await ledger.settle_budget(BudgetSettlement(budget_executor_identity, event.usage))
+                    await ledger.append_finalized(
+                        session_id,
+                        {"outcome": "budget_exceeded_mid_stream", "message_count": request_message_count + 1},
+                        {},
+                    )
+                yield AdapterStreamEvent(
+                    event_type="budget_exceeded",
+                    delta={"request_id": request_id or ""},
+                )
+                return
         if event.event_type == "message_stop":
             final_event = event
             finalized = True
@@ -237,7 +262,32 @@ async def orchestrate_stream(
                 error: Exception | None = None
                 try:
                     advisor_request = advisor_request_builder(invocation)
+                    advisor_reservation: BudgetReservation | None = None
+                    if budget_max_tokens is not None and ledger is not None and session_id is not None:
+                        advisor_reservation = BudgetReservation(
+                            identity=BudgetCallIdentity(session_id, request_id or "", "advisor:0"),
+                            accepted=True,
+                            chargeable=True,
+                            reserved_tokens=budget_request_max_tokens or 0,
+                        )
+                        advisor_reservation = await ledger.reserve_budget(
+                            advisor_reservation,
+                            max_session_tokens=budget_max_tokens,
+                        )
+                        if not advisor_reservation.accepted:
+                            await ledger.append_finalized(
+                                session_id,
+                                {"outcome": "budget_exceeded_mid_stream", "message_count": request_message_count + 1},
+                                {},
+                            )
+                            yield AdapterStreamEvent(
+                                event_type="budget_exceeded",
+                                delta={"request_id": request_id or ""},
+                            )
+                            return
                     response = await advisor_adapter.complete(advisor_request)
+                    if advisor_reservation is not None and ledger is not None:
+                        await ledger.settle_budget(BudgetSettlement(advisor_reservation.identity, response.usage))
                     if advisor_provider is not None and advisor_model is not None:
                         aggregator.record("advisor", advisor_provider, advisor_model, response.usage)
                 except json.JSONDecodeError as exc:

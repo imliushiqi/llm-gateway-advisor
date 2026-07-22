@@ -19,6 +19,7 @@ from llm_gateway_advisor.adapters.base import (
 from llm_gateway_advisor.adapters.registry import AdapterRegistry, AdapterRegistryError, registry_from_adapters
 from llm_gateway_advisor.config.settings import Settings
 from llm_gateway_advisor.ingress.errors import (
+    BUDGET_EXCEEDED,
     GatewayError,
     INVALID_TRANSCRIPT_ERROR,
     PROVIDER_CONTRACT_ERROR,
@@ -33,6 +34,7 @@ from llm_gateway_advisor.transcript.conversion import transcript_to_adapter_requ
 from llm_gateway_advisor.transcript.models import CanonicalTranscript
 from llm_gateway_advisor.transcript.validation import TranscriptValidationError, validate_advisor_history
 from llm_gateway_advisor.usage.aggregation import UsageAggregator
+from llm_gateway_advisor.usage.budget import BudgetCallIdentity, BudgetReservation, BudgetSettlement
 
 
 @dataclass(frozen=True, slots=True)
@@ -180,6 +182,54 @@ def _gateway_stream_event(event: AdapterStreamEvent) -> GatewayStreamEvent:
     )
 
 
+def _budget_reservation(
+    request: GatewayRequest,
+    settings: Settings,
+    ledger: SessionStore | None,
+    *,
+    call_id: str,
+) -> BudgetReservation | None:
+    if not settings.budget.enforcement_enabled or ledger is None or request.session_id is None:
+        return None
+    return BudgetReservation(
+        identity=BudgetCallIdentity(request.session_id, request.request_id, call_id),
+        accepted=True,
+        chargeable=True,
+        reserved_tokens=request.max_tokens or 0,
+    )
+
+
+async def _reserve_budget(
+    request: GatewayRequest,
+    settings: Settings,
+    ledger: SessionStore | None,
+    *,
+    call_id: str,
+) -> BudgetReservation | None:
+    reservation = _budget_reservation(request, settings, ledger, call_id=call_id)
+    if reservation is None:
+        return None
+    assert ledger is not None
+    admitted = await ledger.reserve_budget(reservation, max_session_tokens=settings.budget.max_session_tokens or 0)
+    if not admitted.accepted:
+        raise GatewayError(
+            error_type=BUDGET_EXCEEDED,
+            message="Session token budget exceeded.",
+            status_code=429,
+            request_id=request.request_id,
+        )
+    return admitted
+
+
+async def _settle_budget(
+    ledger: SessionStore | None,
+    reservation: BudgetReservation | None,
+    usage: AdapterUsage | None,
+) -> None:
+    if ledger is not None and reservation is not None:
+        await ledger.settle_budget(BudgetSettlement(reservation.identity, usage))
+
+
 async def stream(
     request: GatewayRequest,
     settings: Settings,
@@ -248,6 +298,13 @@ async def stream(
         metadata={"tools": [_advisor_tool_definition()]},
     )
 
+    executor_reservation = await _reserve_budget(
+        request,
+        settings,
+        ledger,
+        call_id="executor:0",
+    )
+
     def advisor_request_builder(invocation: AdvisorToolBlock) -> AdapterMessageRequest:
         input_value = invocation.complete_input
         question = input_value.get("question") if isinstance(input_value, dict) else None
@@ -263,21 +320,29 @@ async def stream(
         )
 
     async def gateway_events() -> AsyncIterator[GatewayStreamEvent]:
-        async for event in orchestrate_stream(
-            executor_adapter.stream(executor_request),
-            advisor_adapter,
-            advisor_request_builder,
-            stream_timeout_seconds=settings.ingress.stream_timeout_seconds,
-            executor_provider=route.executor.provider,
-            executor_model=route.executor.model,
-            advisor_provider=route.advisor.provider,
-            advisor_model=route.advisor.model,
-            ledger=ledger,
-            session_id=request.session_id,
-            request_message_count=len(request.transcript.messages),
-            request_id=request.request_id,
-        ):
-            yield _gateway_stream_event(event)
+        executor_usage: AdapterUsage | None = None
+        try:
+            async for event in orchestrate_stream(
+                executor_adapter.stream(executor_request),
+                advisor_adapter,
+                advisor_request_builder,
+                stream_timeout_seconds=settings.ingress.stream_timeout_seconds,
+                executor_provider=route.executor.provider,
+                executor_model=route.executor.model,
+                advisor_provider=route.advisor.provider,
+                advisor_model=route.advisor.model,
+                ledger=ledger,
+                session_id=request.session_id,
+                request_message_count=len(request.transcript.messages),
+                request_id=request.request_id,
+                budget_max_tokens=settings.budget.max_session_tokens if settings.budget.enforcement_enabled else None,
+                budget_request_max_tokens=request.max_tokens,
+            ):
+                if event.usage is not None:
+                    executor_usage = event.usage
+                yield _gateway_stream_event(event)
+        finally:
+            await _settle_budget(ledger, executor_reservation, executor_usage)
 
     return gateway_events()
 
@@ -331,6 +396,12 @@ async def complete(
         forwarded_headers=request.forwarded_headers,
     )
 
+    executor_reservation = await _reserve_budget(
+        request,
+        settings,
+        ledger,
+        call_id="executor:0",
+    )
     logger = get_logger()
     log_event(
         logger,
@@ -342,11 +413,14 @@ async def complete(
     try:
         adapter_response = await adapter.complete(adapter_request)
     except AdapterError as exc:
+        await _settle_budget(ledger, executor_reservation, None)
         raise GatewayError.from_adapter_error(
             exc,
             request_id=request.request_id,
             provider_name=route.executor.provider,
         ) from exc
+
+    await _settle_budget(ledger, executor_reservation, adapter_response.usage)
 
     if not any(block.type == "text" and block.text for block in adapter_response.content_blocks):
         raise GatewayError(

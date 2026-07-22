@@ -21,6 +21,7 @@ PROVIDER_UNAVAILABLE = "provider_unavailable"
 PROVIDER_CONTRACT_ERROR = "provider_contract_error"
 INVALID_TRANSCRIPT_ERROR = "invalid_transcript"
 INTERNAL_ERROR = "internal_error"
+BUDGET_EXCEEDED = "budget_exceeded"
 
 
 class ErrorProvider(BaseModel):

@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: milestone
 status: executing
-stopped_at: "Completed 05-02-PLAN.md; Anthropic non-streaming ingress now executes through the shared gateway seam."
-last_updated: "2026-07-22T20:04:24Z"
-last_activity: 2026-07-22 -- Phase 5 plan 02 completed
+stopped_at: "Completed 05-03-PLAN.md; streaming and advisor orchestration now execute through the shared protocol-neutral gateway."
+last_updated: "2026-07-22T20:35:04Z"
+last_activity: 2026-07-22 -- Phase 5 plan 03 completed
 progress:
   total_phases: 7
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 3
-  completed_plans: 2
-  percent: 67
+  completed_plans: 3
+  percent: 100
 ---
 
 # STATE
@@ -26,29 +26,29 @@ See: `.planning/PROJECT.md` (updated 2026-07-23)
 ## Current Position
 
 Phase: 5 of 11 (Phase 1 of the v2.0 milestone — Shared Gateway Seam)
-Plan: 02 complete
-Status: Phase plan complete
-Last activity: 2026-07-22 -- Phase 5 plan 02 completed
+Plan: 03 complete
+Status: Phase complete
+Last activity: 2026-07-22 -- Phase 5 plan 03 completed
 
-Progress: [███████░░░] 67%
+Progress: [██████████] 100%
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total v2.0 plans completed: 2
-- Average duration: 13.5 min
-- Total execution time: 27 min
+- Total v2.0 plans completed: 3
+- Average duration: 18.3 min
+- Total execution time: 55 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| P5–P11 | 2 | 27 min | 13.5 min |
+| P5–P11 | 3 | 55 min | 18.3 min |
 
 **Recent Trend:**
 
-- v1.0 delivered 24 plans across P0–P4; v2.0 Phase 5 plans 01–02 established shared gateway contracts and non-streaming execution.
+- v1.0 delivered 24 plans across P0–P4; v2.0 Phase 5 plans 01–03 established complete protocol-neutral gateway execution for non-streaming and streaming ingress flows.
 
 ## Accumulated Context
 
@@ -56,6 +56,7 @@ Progress: [███████░░░] 67%
 
 - P5 first: extract protocol-neutral gateway seam before OpenAI ingress; ingress translators cannot own business flow.
 - P5 non-streaming: `gateway.complete()` owns route resolution, canonical validation, registry gates, adapter execution, usage aggregation, and safe ledger finalization; ingress owns translation and Anthropic rendering.
+- P5 streaming: `gateway.stream()` owns route resolution, capability gates, adapter request construction, advisor orchestration, usage aggregation, and terminal ledger finalization; ingress only translates and renders Anthropic SSE frames.
 - P6–P7: async storage port plus SQLite durability precedes hard budget reservation/settlement.
 - P8 before P9 acceptance: OpenAI-compatible adapter must normalize tool-call streams and presets must fail closed before OpenAI advisor claims.
 - P10 follows both tool surfaces; `AdvisorSchemaPolicy` must not fork orchestration.
@@ -82,5 +83,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-07-22
-Stopped at: Completed 05-02-PLAN.md
+Stopped at: Completed 05-03-PLAN.md
 Resume file: None

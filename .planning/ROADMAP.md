@@ -39,7 +39,7 @@ v2.0 从已交付的 Anthropic + Claude Code 窄路径扩展为可日常运行�
 
 **Milestone Goal:** 用户可通过 Anthropic 或 OpenAI 协议让 Coding Agent 使用同一 advisor orchestration，在重启后保留 redacted ledger，执行可配置的硬性 session 预算，并以离线可验证的 pip/uvx CLI 安装和使用 gateway。
 
-- [ ] **Phase 5: Shared Gateway Seam** - 将 Anthropic wire protocol 从共享业务工作流中解耦，并冻结 v1 回归基线。
+- [x] **Phase 5: Shared Gateway Seam** - 将 Anthropic wire protocol 从共享业务工作流中解耦，并冻结 v1 回归基线。
 - [ ] **Phase 6: Durable Session Ledger** - 通过 async store port 和默认 SQLite backend 提供可恢复、redacted 的 session ledger。
 - [ ] **Phase 7: Hard Budget Enforcement** - 在共享工作流中为 executor 与 advisor 调用执行可审计的 session 硬预算。
 - [ ] **Phase 8: Provider Presets & Tool Normalization** - 以 verified preset 和 canonical OpenAI tool events 安全扩展 provider 矩阵。
@@ -144,7 +144,7 @@ v2.0 从已交付的 Anthropic + Claude Code 窄路径扩展为可日常运行�
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
 | P0–P4 | v1.0 | 24/24 | Complete | 2026-07-23 |
-| P5. Shared Gateway Seam | v2.0 | 2/3 | In progress | - |
+| P5. Shared Gateway Seam | v2.0 | 3/3 | Complete | 2026-07-22 |
 | P6. Durable Session Ledger | v2.0 | 0/TBD | Not started | - |
 | P7. Hard Budget Enforcement | v2.0 | 0/TBD | Not started | - |
 | P8. Provider Presets & Tool Normalization | v2.0 | 0/TBD | Not started | - |

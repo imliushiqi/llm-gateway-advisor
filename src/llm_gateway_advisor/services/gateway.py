@@ -3,11 +3,19 @@
 from __future__ import annotations
 
 import inspect
-from collections.abc import Mapping, Sequence
+from collections.abc import AsyncIterator, Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, is_dataclass
 from typing import Any
 
-from llm_gateway_advisor.adapters.base import AdapterContentBlock, AdapterError, AdapterMessageResponse, AdapterUsage, ProviderAdapter
+from llm_gateway_advisor.adapters.base import (
+    AdapterContentBlock,
+    AdapterError,
+    AdapterMessageRequest,
+    AdapterMessageResponse,
+    AdapterStreamEvent,
+    AdapterUsage,
+    ProviderAdapter,
+)
 from llm_gateway_advisor.adapters.registry import AdapterRegistry, AdapterRegistryError, registry_from_adapters
 from llm_gateway_advisor.config.settings import Settings
 from llm_gateway_advisor.ingress.errors import (
@@ -20,6 +28,7 @@ from llm_gateway_advisor.ingress.errors import (
 )
 from llm_gateway_advisor.ledger.session import SessionLedger
 from llm_gateway_advisor.observability.logging import get_logger, log_event
+from llm_gateway_advisor.services.streaming import AdvisorToolBlock, orchestrate_stream
 from llm_gateway_advisor.transcript.conversion import transcript_to_adapter_request
 from llm_gateway_advisor.transcript.models import CanonicalTranscript
 from llm_gateway_advisor.transcript.validation import TranscriptValidationError, validate_advisor_history
@@ -121,6 +130,153 @@ async def _adapter_for_non_streaming(
         return adapter
     except AdapterRegistryError as exc:
         raise _registry_error(exc, request_id, provider_name) from exc
+
+
+def _advisor_tool_definition() -> dict[str, Any]:
+    return {
+        "type": "custom",
+        "name": "advisor",
+        "description": "Consult the advisor model for strategic guidance",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "question": {
+                    "type": "string",
+                    "description": "The question or decision point to consult about",
+                }
+            },
+            "required": ["question"],
+        },
+    }
+
+
+async def _adapter_for_streaming(
+    *,
+    provider_name: str,
+    capability_name: str,
+    settings: Settings,
+    adapters: Mapping[str, ProviderAdapter],
+    adapter_registry: AdapterRegistry | None,
+    request_id: str,
+) -> ProviderAdapter:
+    registry = adapter_registry or registry_from_adapters(adapters)
+    try:
+        return await registry.require_capability(provider_name, settings, capability_name)
+    except AdapterRegistryError as exc:
+        raise _registry_error(exc, request_id, provider_name) from exc
+
+
+def _gateway_stream_event(event: AdapterStreamEvent) -> GatewayStreamEvent:
+    return GatewayStreamEvent(
+        kind=event.event_type,
+        message_id=event.message_id,
+        block_index=event.block_index,
+        block_type=event.block_type,
+        delta=event.delta,
+        tool_use_id=event.tool_use_id,
+        stop_reason=event.stop_reason,
+        usage=event.usage,
+        raw_event_ref=event.raw_event_ref,
+    )
+
+
+async def stream(
+    request: GatewayRequest,
+    settings: Settings,
+    adapters: Mapping[str, ProviderAdapter],
+    *,
+    adapter_registry: AdapterRegistry | None = None,
+    ledger: SessionLedger | None = None,
+) -> AsyncIterator[GatewayStreamEvent]:
+    """Execute a streaming request through the protocol-neutral gateway."""
+
+    try:
+        route = settings.resolve_route(request.client_model_alias)
+    except KeyError as exc:
+        raise GatewayError(
+            error_type=ROUTE_NOT_FOUND,
+            message="Unknown model alias.",
+            status_code=400,
+            request_id=request.request_id,
+        ) from exc
+
+    executor_adapter = await _adapter_for_streaming(
+        provider_name=route.executor.provider,
+        capability_name="supports_streaming_messages",
+        settings=settings,
+        adapters=adapters,
+        adapter_registry=adapter_registry,
+        request_id=request.request_id,
+    )
+    advisor_adapter = await _adapter_for_streaming(
+        provider_name=route.advisor.provider,
+        capability_name="supports_non_streaming_messages",
+        settings=settings,
+        adapters=adapters,
+        adapter_registry=adapter_registry,
+        request_id=request.request_id,
+    )
+    try:
+        advisor_capabilities = await _adapter_capabilities(advisor_adapter)
+        if advisor_capabilities.supports_tool_use_blocks is not True:
+            raise AdapterRegistryError("Tool use blocks are not supported by this adapter.", status_code=400)
+    except AdapterRegistryError as exc:
+        raise _registry_error(exc, request.request_id, route.advisor.provider) from exc
+
+    executor_request = transcript_to_adapter_request(
+        request.transcript,
+        client_model_alias=request.client_model_alias,
+        provider_model=route.executor.model,
+        system=request.system,
+        max_tokens=request.max_tokens,
+        stream=True,
+        temperature=request.temperature,
+        stop_sequences=request.stop_sequences,
+        forwarded_headers=request.forwarded_headers,
+    )
+    executor_request = AdapterMessageRequest(
+        request_id=executor_request.request_id,
+        client_model_alias=executor_request.client_model_alias,
+        provider_model=executor_request.provider_model,
+        messages=executor_request.messages,
+        system=executor_request.system,
+        max_tokens=executor_request.max_tokens,
+        stream=True,
+        temperature=executor_request.temperature,
+        stop_sequences=executor_request.stop_sequences,
+        forwarded_headers=executor_request.forwarded_headers,
+        metadata={"tools": [_advisor_tool_definition()]},
+    )
+
+    def advisor_request_builder(invocation: AdvisorToolBlock) -> AdapterMessageRequest:
+        input_value = invocation.complete_input
+        question = input_value.get("question") if isinstance(input_value, dict) else None
+        return AdapterMessageRequest(
+            request_id=request.request_id,
+            client_model_alias=request.client_model_alias,
+            provider_model=route.advisor.model,
+            messages=[{"role": "user", "content": str(question or input_value)}],
+            system="Give concise strategic advice for the coding agent. Focus on tradeoffs and next actions.",
+            max_tokens=request.max_tokens,
+            stream=False,
+            forwarded_headers=request.forwarded_headers,
+        )
+
+    async for event in orchestrate_stream(
+        executor_adapter.stream(executor_request),
+        advisor_adapter,
+        advisor_request_builder,
+        stream_timeout_seconds=settings.ingress.stream_timeout_seconds,
+        executor_provider=route.executor.provider,
+        executor_model=route.executor.model,
+        advisor_provider=route.advisor.provider,
+        advisor_model=route.advisor.model,
+        ledger=ledger,
+        session_id=request.session_id,
+        request_message_count=len(request.transcript.messages),
+        request_id=request.request_id,
+    ):
+        yield _gateway_stream_event(event)
 
 
 async def complete(

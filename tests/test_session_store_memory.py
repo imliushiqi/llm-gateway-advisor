@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Awaitable
+import inspect
 
 import pytest
 
@@ -23,8 +23,9 @@ async def test_memory_store_implements_async_session_store_contract() -> None:
     ):
         assert callable(getattr(store, method_name))
 
-    assert isinstance(store.open(), Awaitable)
-    await store.open()
+    opening = store.open()
+    assert inspect.isawaitable(opening)
+    await opening
     await store.close()
     await store.close()
 
@@ -80,7 +81,7 @@ async def test_memory_store_finalized_records_are_safe_read_models() -> None:
 
     assert len(sessions) == 1
     assert summary is not None
-    assert summary.usage_summary == {"total_tokens": 7, "api_key": "[REDACTED]"}
+    assert summary.usage_summary == {"total_tokens": 7}
     assert all(secret not in rendered for secret in ("secret-token", "sk-test-secret", "secret body", "raw prompt"))
     assert "authorization" not in rendered.lower()
     assert "provider_payload" not in rendered.lower()

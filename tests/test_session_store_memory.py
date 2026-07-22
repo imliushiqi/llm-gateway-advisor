@@ -20,6 +20,8 @@ async def test_memory_store_implements_async_session_store_contract() -> None:
         "append_finalized",
         "list_sessions",
         "session_usage_summary",
+        "reserve_budget",
+        "settle_budget",
     ):
         assert callable(getattr(store, method_name))
 

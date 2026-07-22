@@ -14,6 +14,7 @@ from llm_gateway_advisor.ledger.base import (
     SessionUsageSummary,
     provider_roles_from_metadata,
 )
+from llm_gateway_advisor.usage.budget import BudgetReservation, BudgetSettlement, BudgetSettlementResult
 
 
 @dataclass(slots=True)
@@ -65,6 +66,8 @@ class MemorySessionStore:
         self.max_entries = max_entries
         self.entries: dict[str, LedgerEntry] = {}
         self._entries_by_session_id: dict[str, LedgerEntry] = {}
+        self._budget_reservations: dict[tuple[str, str, str], BudgetReservation] = {}
+        self._budget_settlements: dict[tuple[str, str, str], BudgetSettlementResult] = {}
 
     async def open(self) -> None:
         return None
@@ -143,6 +146,52 @@ class MemorySessionStore:
             usage_summary=dict(context.entry.usage_summary or {}),
         )
 
+    async def reserve_budget(
+        self, reservation: BudgetReservation, *, max_session_tokens: int
+    ) -> BudgetReservation:
+        key = _budget_key(reservation)
+        existing = self._budget_reservations.get(key)
+        if existing is not None:
+            return existing
+
+        unavailable = sum(
+            active.reserved_tokens
+            for active_key, active in self._budget_reservations.items()
+            if active.identity.session_id == reservation.identity.session_id
+            and active_key not in self._budget_settlements
+        ) + sum(
+            result.charged_tokens
+            for key, result in self._budget_settlements.items()
+            if key[0] == reservation.identity.session_id
+        )
+        accepted = unavailable + reservation.reserved_tokens <= max_session_tokens
+        result = BudgetReservation(
+            identity=reservation.identity,
+            accepted=accepted,
+            chargeable=reservation.chargeable,
+            reserved_tokens=reservation.reserved_tokens,
+        )
+        if accepted:
+            self._budget_reservations[key] = result
+        return result
+
+    async def settle_budget(self, settlement: BudgetSettlement) -> BudgetSettlementResult | None:
+        key = _budget_key(settlement)
+        existing = self._budget_settlements.get(key)
+        if existing is not None:
+            return existing
+        reservation = self._budget_reservations.get(key)
+        if reservation is None:
+            return None
+        observed_tokens = _usage_tokens(settlement)
+        result = BudgetSettlementResult(
+            identity=settlement.identity,
+            charged_tokens=reservation.reserved_tokens if observed_tokens is None else observed_tokens,
+            usage_known=observed_tokens is not None,
+        )
+        self._budget_settlements[key] = result
+        return result
+
     @staticmethod
     def lookup_key(metadata_identity: Mapping[str, Any] | None) -> str | None:
         if not metadata_identity:
@@ -162,3 +211,19 @@ class MemorySessionStore:
         oldest_lookup_key = next(iter(self.entries))
         oldest_entry = self.entries.pop(oldest_lookup_key)
         self._entries_by_session_id.pop(oldest_entry.gateway_session_id, None)
+
+
+def _budget_key(reservation: BudgetReservation | BudgetSettlement) -> tuple[str, str, str]:
+    identity = reservation.identity
+    return identity.session_id, identity.request_id, identity.call_id
+
+
+def _usage_tokens(settlement: BudgetSettlement) -> int | None:
+    usage = settlement.observed_usage
+    if usage is None:
+        return None
+    if usage.total_tokens is not None:
+        return usage.total_tokens
+    if usage.input_tokens is None or usage.output_tokens is None:
+        return None
+    return usage.input_tokens + usage.output_tokens

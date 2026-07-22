@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol, runtime_checkable
 
 from llm_gateway_advisor.observability.logging import redact_value
+from llm_gateway_advisor.usage.budget import BudgetReservation, BudgetSettlement, BudgetSettlementResult
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,6 +103,14 @@ class SessionStore(Protocol):
     async def session_usage_summary(
         self, gateway_session_id: str | None
     ) -> SessionUsageSummary | None: ...
+
+    async def reserve_budget(
+        self, reservation: BudgetReservation, *, max_session_tokens: int
+    ) -> BudgetReservation: ...
+
+    async def settle_budget(
+        self, settlement: BudgetSettlement
+    ) -> BudgetSettlementResult | None: ...
 
 
 def safe_record_value(value: Mapping[str, Any]) -> dict[str, Any]:

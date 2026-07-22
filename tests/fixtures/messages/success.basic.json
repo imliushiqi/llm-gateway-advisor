@@ -2,7 +2,7 @@
   "fixture_id": "non_stream_text_minimal",
   "scenario": "Minimal non-streaming Anthropic-compatible message request and normalized response",
   "stream": false,
-  "covered_requirements": ["R1", "R2", "R13", "R23"],
+  "covered_requirements": ["R1", "R2", "R10", "R13", "R22", "R23"],
   "input": {
     "method": "POST",
     "path": "/v1/messages",

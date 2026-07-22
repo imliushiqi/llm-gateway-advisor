@@ -5,6 +5,7 @@
   "covered_requirements": [
     "R3",
     "R9",
+    "R10",
     "R22"
   ],
   "input": {
@@ -154,5 +155,10 @@
     "content_block_delta precedes content_block_stop",
     "message_delta with stop_reason precedes message_stop",
     "message_stop is the final event"
+  ],
+  "transcript_assertions": [
+    "response preserves one assistant text block",
+    "text deltas append in seq order",
+    "usage metadata attaches to the terminal assistant turn"
   ]
 }

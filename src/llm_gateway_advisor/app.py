@@ -10,7 +10,7 @@ from llm_gateway_advisor.adapters.base import ProviderAdapter
 from llm_gateway_advisor.adapters.registry import AdapterRegistry, build_adapter_registry, registry_from_adapters
 from llm_gateway_advisor.config.settings import Settings, load_settings
 from llm_gateway_advisor.ingress.errors import register_error_handlers
-from llm_gateway_advisor.ingress.messages import router
+from llm_gateway_advisor.ingress.messages import create_message
 from llm_gateway_advisor.ledger.session import SessionLedger
 from llm_gateway_advisor.orchestration.checkpointing import create_checkpointer
 
@@ -33,5 +33,10 @@ def create_app(
     app.state.ledger = ledger or SessionLedger(max_entries=app.state.settings.ledger.max_entries)
     app.state.checkpointer = create_checkpointer()
     register_error_handlers(app)
-    app.include_router(router)
+    app.add_api_route(
+        app_settings.ingress.path,
+        create_message,
+        methods=["POST"],
+        response_model=None,
+    )
     return app

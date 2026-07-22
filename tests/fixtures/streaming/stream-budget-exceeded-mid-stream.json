@@ -1,0 +1,21 @@
+{
+  "fixture_id": "stream_budget_exceeded_mid_stream",
+  "description": "A started Anthropic stream ends in one gateway-owned budget error without successful terminal frames.",
+  "expected_stream": [
+    {"event": "message_start"},
+    {"event": "content_block_start"},
+    {"event": "content_block_delta"},
+    {
+      "event": "error",
+      "data": {
+        "type": "error",
+        "error": {
+          "type": "budget_exceeded",
+          "message": "Session token budget exceeded."
+        },
+        "request_id": "req_budget"
+      }
+    }
+  ],
+  "forbidden_after_error": ["message_delta", "message_stop"]
+}

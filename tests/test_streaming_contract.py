@@ -6,11 +6,14 @@ import time
 from dataclasses import replace
 from typing import Any
 
+from fastapi.sse import ServerSentEvent
 from fastapi.testclient import TestClient
 
 from llm_gateway_advisor.adapters.base import AdapterMessageRequest, AdapterStreamEvent
 from llm_gateway_advisor.app import create_app
 from llm_gateway_advisor.config.settings import Settings
+from llm_gateway_advisor.ingress.messages import _render_sse, _stream_event_payload
+from llm_gateway_advisor.services.gateway import GatewayStreamEvent
 from llm_gateway_advisor.services.streaming import orchestrate_stream
 
 
@@ -51,6 +54,30 @@ def _payload(events: list[tuple[str, dict[str, Any]]], event_name: str, *, block
     raise AssertionError(f"missing event {event_name} block_type={block_type}")
 
 
+
+
+def test_streaming_budget_terminal_error_is_final_anthropic_frame() -> None:
+    rendered = _render_sse(
+        ServerSentEvent(
+            event="budget_exceeded",
+            data=_stream_event_payload(
+                GatewayStreamEvent(kind="budget_exceeded", delta={"request_id": "req_budget"})
+            ),
+        )
+    )
+    events = _parse_sse(rendered)
+
+    assert events == [
+        (
+            "error",
+            {
+                "type": "error",
+                "error": {"type": "budget_exceeded", "message": "Session token budget exceeded."},
+                "request_id": "req_budget",
+            },
+        )
+    ]
+    assert all(name not in {"message_delta", "message_stop"} for name, _ in events)
 
 
 class RecordingAdvisorAdapter:

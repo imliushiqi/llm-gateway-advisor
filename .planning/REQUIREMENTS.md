@@ -29,10 +29,10 @@ Requirements for the v2.0 milestone. Each maps to roadmap phases.
 
 ### Budget Enforcement (BUDG)
 
-- [ ] **BUDG-01**: Operator 可配置 session 级硬性预算（enforcement 可开关，默认关闭保持 v1 行为），配置经 `validate-config` 校验。
-- [ ] **BUDG-02**: 预算耗尽时，pre-stream 请求被拒绝并返回 HTTP 429 + 稳定的 `budget_exceeded` 错误码（两个 ingress 各自协议正确的 error shape）。
-- [ ] **BUDG-03**: 预算 enforcement 采用 preflight reservation + post-call settlement（含幂等 settlement key），executor 与 advisor 子调用共享同一 session 预算，不双计、不漏计（含 retry 与 usage 延迟/缺失场景）。
-- [ ] **BUDG-04**: 流中预算耗尽时，gateway 停止调度新的 provider 调用并以协议合法的 terminal error frame 结束流（绝不伪装成功的 `finish_reason: stop` / `[DONE]`），事件被结构化记录。
+- [x] **BUDG-01**: Operator 可配置 session 级硬性预算（enforcement 可开关，默认关闭保持 v1 行为），配置经 `validate-config` 校验。
+- [x] **BUDG-02**: 预算耗尽时，pre-stream 请求被拒绝并返回 HTTP 429 + 稳定的 `budget_exceeded` 错误码（两个 ingress 各自协议正确的 error shape）。
+- [x] **BUDG-03**: 预算 enforcement 采用 preflight reservation + post-call settlement（含幂等 settlement key），executor 与 advisor 子调用共享同一 session 预算，不双计、不漏计（含 retry 与 usage 延迟/缺失场景）。
+- [x] **BUDG-04**: 流中预算耗尽时，gateway 停止调度新的 provider 调用并以协议合法的 terminal error frame 结束流（绝不伪装成功的 `finish_reason: stop` / `[DONE]`），事件被结构化记录。
 
 ### Provider Matrix (PROV)
 
@@ -96,10 +96,10 @@ Which phases cover which requirements.
 | PERS-02 | Phase 6 — Durable Session Ledger | Complete |
 | PERS-03 | Phase 6 — Durable Session Ledger | Complete |
 | PERS-04 | Phase 6 — Durable Session Ledger | Complete |
-| BUDG-01 | Phase 7 — Hard Budget Enforcement | Pending |
-| BUDG-02 | Phase 7 — Hard Budget Enforcement | Pending |
-| BUDG-03 | Phase 7 — Hard Budget Enforcement | Pending |
-| BUDG-04 | Phase 7 — Hard Budget Enforcement | Pending |
+| BUDG-01 | Phase 7 — Hard Budget Enforcement | Complete |
+| BUDG-02 | Phase 7 — Hard Budget Enforcement | Complete |
+| BUDG-03 | Phase 7 — Hard Budget Enforcement | Complete |
+| BUDG-04 | Phase 7 — Hard Budget Enforcement | Complete |
 | PROV-01 | Phase 8 — Provider Presets & Tool Normalization | Pending |
 | PROV-02 | Phase 8 — Provider Presets & Tool Normalization | Pending |
 | PROV-03 | Phase 8 — Provider Presets & Tool Normalization | Pending |

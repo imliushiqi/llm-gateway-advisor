@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 06-04-PLAN.md
-last_updated: "2026-07-22T21:17:17.272Z"
-last_activity: 2026-07-22 -- Phase 7 planning complete
+stopped_at: Completed 07-01-PLAN.md
+last_updated: "2026-07-22T21:22:15Z"
+last_activity: 2026-07-22 -- Phase 07 plan 01 completed
 progress:
   total_phases: 7
   completed_phases: 2
@@ -21,14 +21,14 @@ progress:
 See: `.planning/PROJECT.md` (updated 2026-07-23)
 
 **Core value:** 让 Coding Agent 在不绑定单一 provider 的前提下获得跨 provider 的 advisor 编排能力。
-**Current focus:** Phase 06 — Durable Session Ledger
+**Current focus:** Phase 07 — Hard Budget Enforcement
 
 ## Current Position
 
-Phase: 7
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-07-22 -- Phase 7 planning complete
+Phase: 07 (Hard Budget Enforcement) — EXECUTING
+Plan: 2 of 3
+Status: Executing Phase 07 — 07-01 complete
+Last activity: 2026-07-22 -- Phase 07 plan 01 completed
 
 Progress: [██████████] 100%
 
@@ -36,15 +36,15 @@ Progress: [██████████] 100%
 
 **Velocity:**
 
-- Total v2.0 plans completed: 7
-- Average duration: 18.1 min
+- Total v2.0 plans completed: 8
+- Average duration: 15.9 min
 - Total execution time: 127 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| P5–P11 | 7 | 127 min | 18.1 min |
+| P5–P11 | 8 | 127 min | 15.9 min |
 | 5 | 3 | - | - |
 | 6 | 4 | - | - |
 
@@ -66,6 +66,8 @@ Progress: [██████████] 100%
 - P6 migrations: reject unsupported future schema versions before mutation; never downgrade or overwrite.
 - P6 runtime store: FastAPI lifespan exclusively owns a config-selected SessionStore; SQLite defaults to a user-data path, errors fail startup, and memory remains explicit.
 - P6 CLI: `ledger sessions` and `ledger session <gateway_session_id>` use the serving configuration's SQLite read model, explicit safe projections, and final stdout redaction.
+- P7 budget foundation: `BudgetConfig` is default-off, uses bounded `max_session_tokens`, reserves each provider dispatch by `max_tokens`, and retains the conservative reservation when provider usage is absent.
+- P7 call identity: reservation and settlement keys are `(session_id, request_id, call_id)` so executor, advisor, and retry dispatches remain distinct.
 - P8 before P9 acceptance: OpenAI-compatible adapter must normalize tool-call streams and presets must fail closed before OpenAI advisor claims.
 - P10 follows both tool surfaces; `AdvisorSchemaPolicy` must not fork orchestration.
 - P11 closes with installable CLI and OpenCode acceptance; Codex remains deferred pending a Responses-wire spike.
@@ -90,6 +92,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-23
-Stopped at: Completed 06-04-PLAN.md
-Resume file: None
+Last session: 2026-07-22
+Stopped at: Completed 07-01-PLAN.md
+Resume file: .planning/phases/07-hard-budget-enforcement/07-02-PLAN.md

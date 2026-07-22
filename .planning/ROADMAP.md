@@ -103,7 +103,7 @@ Plans:
 
 Plans:
 
-- [ ] 07-01-PLAN.md — Define default-off budget configuration and shared policy contracts.
+- [x] 07-01-PLAN.md — Define default-off budget configuration and shared policy contracts.
 - [ ] 07-02-PLAN.md — Add atomic durable reservation and idempotent settlement to SessionStore.
 - [ ] 07-03-PLAN.md — Enforce shared gateway dispatch budgets and Anthropic terminal errors.
 
@@ -181,7 +181,7 @@ Plans:
 | P0–P4 | v1.0 | 24/24 | Complete | 2026-07-23 |
 | P5. Shared Gateway Seam | v2.0 | 3/3 | Complete | 2026-07-22 |
 | P6. Durable Session Ledger | v2.0 | 4/4 | Complete | 2026-07-23 |
-| P7. Hard Budget Enforcement | v2.0 | 0/3 | Planned | - |
+| P7. Hard Budget Enforcement | v2.0 | 1/3 | In progress | 2026-07-22 |
 | P8. Provider Presets & Tool Normalization | v2.0 | 0/TBD | Not started | - |
 | P9. OpenAI Chat Completions Ingress | v2.0 | 0/TBD | Not started | - |
 | P10. Advisor Schema Modes | v2.0 | 0/TBD | Not started | - |

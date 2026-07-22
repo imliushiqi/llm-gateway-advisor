@@ -50,7 +50,7 @@ import pytest
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-YAML_DIR = REPO_ROOT / ".planning" / "phases" / "phase-0" / "fixtures"
+YAML_DIR = REPO_ROOT / ".planning" / "milestones" / "v1.0-phases" / "phase-0" / "fixtures"
 JSON_FIXTURES = REPO_ROOT / "tests" / "fixtures"
 
 # Phase-0 fixture_file (YAML) -> JSON fixture path relative to tests/fixtures.

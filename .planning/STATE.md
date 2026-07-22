@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 05-03-PLAN.md
-last_updated: "2026-07-22T20:35:02.152Z"
-last_activity: 2026-07-22 -- Phase 6 planning complete
+stopped_at: Completed 06-01-PLAN.md
+last_updated: "2026-07-23T00:14:00Z"
+last_activity: 2026-07-23 -- Phase 06 plan 01 completed
 progress:
   total_phases: 7
   completed_phases: 1
   total_plans: 7
-  completed_plans: 3
-  percent: 14
+  completed_plans: 4
+  percent: 18
 ---
 
 # STATE
@@ -21,14 +21,14 @@ progress:
 See: `.planning/PROJECT.md` (updated 2026-07-23)
 
 **Core value:** 让 Coding Agent 在不绑定单一 provider 的前提下获得跨 provider 的 advisor 编排能力。
-**Current focus:** Phase 5 — Shared Gateway Seam
+**Current focus:** Phase 06 — Durable Session Ledger
 
 ## Current Position
 
-Phase: 6 of 11 (durable session ledger)
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-07-22 -- Phase 6 planning complete
+Phase: 06 (Durable Session Ledger) — EXECUTING
+Plan: 2 of 4
+Status: Ready for 06-02
+Last activity: 2026-07-23 -- Phase 06 plan 01 completed
 
 Progress: [██████████] 100%
 
@@ -36,16 +36,17 @@ Progress: [██████████] 100%
 
 **Velocity:**
 
-- Total v2.0 plans completed: 3
-- Average duration: 18.3 min
-- Total execution time: 55 min
+- Total v2.0 plans completed: 4
+- Average duration: 17.3 min
+- Total execution time: 69 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| P5–P11 | 3 | 55 min | 18.3 min |
+| P5–P11 | 4 | 69 min | 17.3 min |
 | 5 | 3 | - | - |
+| 6 | 1 | 14 min | 14 min |
 
 **Recent Trend:**
 
@@ -59,6 +60,8 @@ Progress: [██████████] 100%
 - P5 non-streaming: `gateway.complete()` owns route resolution, canonical validation, registry gates, adapter execution, usage aggregation, and safe ledger finalization; ingress owns translation and Anthropic rendering.
 - P5 streaming: `gateway.stream()` owns route resolution, capability gates, adapter request construction, advisor orchestration, usage aggregation, and terminal ledger finalization; ingress only translates and renders Anthropic SSE frames.
 - P6–P7: async storage port plus SQLite durability precedes hard budget reservation/settlement.
+- P6 ledger port: retain synchronous `SessionLedger` as a compatibility adapter while new callers target async `SessionStore`.
+- P6 safe records: omit raw secret/payload-bearing fields and redact remaining nested values before storage.
 - P8 before P9 acceptance: OpenAI-compatible adapter must normalize tool-call streams and presets must fail closed before OpenAI advisor claims.
 - P10 follows both tool surfaces; `AdvisorSchemaPolicy` must not fork orchestration.
 - P11 closes with installable CLI and OpenCode acceptance; Codex remains deferred pending a Responses-wire spike.
@@ -83,6 +86,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-22
-Stopped at: Completed 05-03-PLAN.md
+Last session: 2026-07-23
+Stopped at: Completed 06-01-PLAN.md
 Resume file: None

@@ -78,7 +78,7 @@ v2.0 从已交付的 Anthropic + Claude Code 窄路径扩展为可日常运行�
 **Plans**: 4 plans
 
 Plans:
-- [ ] 06-01-PLAN.md — Define the async SessionStore port and v1-compatible memory backend.
+- [x] 06-01-PLAN.md — Define the async SessionStore port and v1-compatible memory backend.
 - [ ] 06-02-PLAN.md — Implement approved SQLite durability, migration, recovery, and raw-row redaction tests.
 - [ ] 06-03-PLAN.md — Wire config-owned SQLite and lifespan-owned async ledger into ingress and gateway finalizers.
 - [ ] 06-04-PLAN.md — Add redacted local ledger session and usage inspection commands to the existing CLI.
@@ -173,7 +173,7 @@ Plans:
 |-------|-----------|----------------|--------|-----------|
 | P0–P4 | v1.0 | 24/24 | Complete | 2026-07-23 |
 | P5. Shared Gateway Seam | v2.0 | 3/3 | Complete | 2026-07-22 |
-| P6. Durable Session Ledger | v2.0 | 0/TBD | Not started | - |
+| P6. Durable Session Ledger | v2.0 | 1/4 | In progress | 2026-07-23 |
 | P7. Hard Budget Enforcement | v2.0 | 0/TBD | Not started | - |
 | P8. Provider Presets & Tool Normalization | v2.0 | 0/TBD | Not started | - |
 | P9. OpenAI Chat Completions Ingress | v2.0 | 0/TBD | Not started | - |

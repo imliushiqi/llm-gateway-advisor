@@ -43,7 +43,7 @@ v2.0 从已交付的 Anthropic + Claude Code 窄路径扩展为可日常运行�
 - [x] **Phase 6: Durable Session Ledger** - 通过 async store port 和默认 SQLite backend 提供可恢复、redacted 的 session ledger。
 - [x] **Phase 7: Hard Budget Enforcement** - 在共享工作流中为 executor 与 advisor 调用执行可审计的 session 硬预算。
 - [x] **Phase 8: Provider Presets & Tool Normalization** - 以 verified preset 和 canonical OpenAI tool events 安全扩展 provider 矩阵。
-- [ ] **Phase 9: OpenAI Chat Completions Ingress** - 让 OpenAI-protocol Agent 经独立 wire translator 使用同一 advisor workflow。
+- [x] **Phase 9: OpenAI Chat Completions Ingress** - 让 OpenAI-protocol Agent 经独立 wire translator 使用同一 advisor workflow。
 - [ ] **Phase 10: Advisor Schema Modes** - 在不分叉 orchestration 的前提下提供 behavioral 与 high_fidelity schema mode。
 - [ ] **Phase 11: Installable CLI & Agent Acceptance** - 交付可安装的离线 CLI，并完成 OpenCode 与 Claude Code 的验收闭环。
 
@@ -147,7 +147,7 @@ Plans:
 - [x] 09-01-PLAN.md — Define neutral client-tool policy and reversible OpenAI tool-history conversion.
 - [x] 09-02-PLAN.md — Add strict OpenAI non-stream endpoint, completion rendering, and JSON error envelopes.
 - [x] 09-03-PLAN.md — Render OpenAI SSE text/tool/usage streams and shared advisor hold-resume flow.
-- [ ] 09-04-PLAN.md — Render fixture-locked OpenAI mid-stream budget terminal errors.
+- [x] 09-04-PLAN.md — Render fixture-locked OpenAI mid-stream budget terminal errors.
 
 **UI hint**: yes
 
@@ -197,7 +197,7 @@ Plans:
 | P6. Durable Session Ledger | v2.0 | 4/4 | Complete | 2026-07-23 |
 | P7. Hard Budget Enforcement | v2.0 | 3/3 | Complete | 2026-07-23 |
 | P8. Provider Presets & Tool Normalization | v2.0 | 3/3 | Complete | 2026-07-22 |
-| P9. OpenAI Chat Completions Ingress | v2.0 | 3/4 | In progress | 2026-07-23 |
+| P9. OpenAI Chat Completions Ingress | v2.0 | 4/4 | Complete | 2026-07-23 |
 | P10. Advisor Schema Modes | v2.0 | 0/TBD | Not started | - |
 | P11. Installable CLI & Agent Acceptance | v2.0 | 0/TBD | Not started | - |
 

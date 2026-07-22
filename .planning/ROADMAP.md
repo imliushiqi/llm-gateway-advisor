@@ -99,7 +99,13 @@ Plans:
   4. 流中确认预算耗尽后，gateway 停止调度新的 provider 调用，以该协议合法的 terminal error frame 结束并结构化记录事件，不伪装为成功 completion。
   5. v1.0 的 168-test golden baseline 原样通过。
 
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+
+- [ ] 07-01-PLAN.md — Define default-off budget configuration and shared policy contracts.
+- [ ] 07-02-PLAN.md — Add atomic durable reservation and idempotent settlement to SessionStore.
+- [ ] 07-03-PLAN.md — Enforce shared gateway dispatch budgets and Anthropic terminal errors.
 
 ### Phase 8: Provider Presets & Tool Normalization
 
@@ -175,7 +181,7 @@ Plans:
 | P0–P4 | v1.0 | 24/24 | Complete | 2026-07-23 |
 | P5. Shared Gateway Seam | v2.0 | 3/3 | Complete | 2026-07-22 |
 | P6. Durable Session Ledger | v2.0 | 4/4 | Complete | 2026-07-23 |
-| P7. Hard Budget Enforcement | v2.0 | 0/TBD | Not started | - |
+| P7. Hard Budget Enforcement | v2.0 | 0/3 | Planned | - |
 | P8. Provider Presets & Tool Normalization | v2.0 | 0/TBD | Not started | - |
 | P9. OpenAI Chat Completions Ingress | v2.0 | 0/TBD | Not started | - |
 | P10. Advisor Schema Modes | v2.0 | 0/TBD | Not started | - |

@@ -6,7 +6,7 @@ from typing import get_type_hints
 
 import pytest
 
-from llm_gateway_advisor.adapters.base import AdapterContentBlock, AdapterError, AdapterMessageResponse, AdapterUsage
+from llm_gateway_advisor.adapters.base import AdapterContentBlock, AdapterError, AdapterMessageResponse, AdapterStreamEvent, AdapterUsage
 from llm_gateway_advisor.adapters.fake import FakeProviderAdapter
 from llm_gateway_advisor.adapters.registry import AdapterRegistry
 from llm_gateway_advisor.config.settings import ProviderEndpoint, RouteConfig, Settings
@@ -19,7 +19,7 @@ from llm_gateway_advisor.ingress.errors import (
     GatewayError,
 )
 from llm_gateway_advisor.ledger.session import SessionLedger
-from llm_gateway_advisor.services.gateway import GatewayRequest, GatewayResponse, GatewayStreamEvent, complete
+from llm_gateway_advisor.services.gateway import GatewayRequest, GatewayResponse, GatewayStreamEvent, complete, stream
 from llm_gateway_advisor.transcript.conversion import build_transcript_from_messages
 
 
@@ -337,7 +337,91 @@ async def test_complete_finalizes_only_safe_ledger_metadata(message_fixture_dir:
     assert "secret" not in str(entry.usage_summary)
 
 
-def test_legacy_messages_service_has_no_ingress_wire_dependency() -> None:
+async def _gateway_stream_events() -> object:
+    yield AdapterStreamEvent(event_type="message_start", message_id="msg_gateway_stream")
+    yield AdapterStreamEvent(event_type="content_block_start", block_index=0, block_type="text")
+    yield AdapterStreamEvent(event_type="content_block_delta", block_index=0, delta={"text": "Hello"})
+    yield AdapterStreamEvent(event_type="content_block_stop", block_index=0, block_type="text")
+    yield AdapterStreamEvent(event_type="message_stop", message_id="msg_gateway_stream", stop_reason="end_turn")
+
+
+class GatewayStreamAdapter:
+    async def capabilities(self):
+        from llm_gateway_advisor.adapters.base import AdapterCapabilities
+
+        return AdapterCapabilities(True, True, True, True, True, "fake")
+
+    def stream(self, request):
+        del request
+        return _gateway_stream_events()
+
+    async def complete(self, request):
+        del request
+        return AdapterMessageResponse(
+            message_id="msg_advisor",
+            role="assistant",
+            content_blocks=[AdapterContentBlock(type="text", text="Advice")],
+            stop_reason="end_turn",
+            stop_sequence=None,
+            usage=AdapterUsage(input_tokens=1, output_tokens=2),
+        )
+
+
+@pytest.mark.asyncio
+async def test_stream_normalizes_adapter_events_through_gateway() -> None:
+    adapter = GatewayStreamAdapter()
+    events = [
+        event
+        async for event in stream(
+            _gateway_request(),
+            _gateway_settings(),
+            {},
+            adapter_registry=RecordingRegistry(adapter),
+        )
+    ]
+
+    assert [event.kind for event in events] == [
+        "message_start",
+        "content_block_start",
+        "content_block_delta",
+        "content_block_stop",
+        "message_stop",
+    ]
+    assert events[2].delta == {"text": "Hello"}
+    assert all(not hasattr(event, "event_type") for event in events)
+
+
+@pytest.mark.asyncio
+async def test_stream_gates_executor_and_advisor_capabilities_before_adapter_requests() -> None:
+    adapter = GatewayStreamAdapter()
+    registry = RecordingRegistry(adapter)
+
+    events = [
+        event
+        async for event in stream(
+            _gateway_request(),
+            _gateway_settings(),
+            {},
+            adapter_registry=registry,
+        )
+    ]
+
+    assert events
+    assert registry.required == [
+        ("fake", "supports_streaming_messages"),
+        ("fake", "supports_non_streaming_messages"),
+    ]
+
+
+def test_gateway_owns_streaming_lifecycle_and_services_remain_wire_neutral() -> None:
+    gateway_source = Path("src/llm_gateway_advisor/services/gateway.py").read_text()
+    streaming_source = Path("src/llm_gateway_advisor/services/streaming.py").read_text()
+
+    assert "orchestrate_stream" in gateway_source
+    assert "llm_gateway_advisor.ingress" not in streaming_source
+    assert "fastapi" not in streaming_source
+
+
     source = Path("src/llm_gateway_advisor/services/messages.py").read_text()
     assert "llm_gateway_advisor.ingress.messages" not in source
     assert "MessagesResponse" not in source

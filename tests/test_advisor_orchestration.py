@@ -12,6 +12,7 @@ from llm_gateway_advisor.adapters.base import (
     AdapterStreamEvent,
     AdapterUsage,
 )
+from llm_gateway_advisor.adapters.openai_compatible import OpenAICompatibleAdapter
 from llm_gateway_advisor.ledger.memory import MemorySessionStore
 from llm_gateway_advisor.services.streaming import AdvisorToolBlock, orchestrate_stream
 
@@ -50,6 +51,69 @@ class RecordingAdvisorAdapter:
 async def _executor_stream(events: list[AdapterStreamEvent]) -> AsyncIterator[AdapterStreamEvent]:
     for event in events:
         yield event
+
+
+class AdvisorToolReplayClient:
+    async def acompletion(self, **kwargs):
+        assert kwargs["stream"] is True
+
+        async def _events():
+            yield {
+                "id": "chatcmpl_advisor",
+                "choices": [
+                    {
+                        "index": 0,
+                        "delta": {
+                            "tool_calls": [
+                                {
+                                    "index": 0,
+                                    "id": "call_advisor",
+                                    "function": {"name": "advisor", "arguments": '{"question":"check '},
+                                }
+                            ]
+                        },
+                    }
+                ],
+            }
+            yield {
+                "id": "chatcmpl_advisor",
+                "choices": [
+                    {
+                        "index": 0,
+                        "delta": {
+                            "tool_calls": [
+                                {"index": 0, "function": {"arguments": 'ordering"}'}}
+                            ]
+                        },
+                    }
+                ],
+            }
+            yield {"id": "chatcmpl_advisor", "choices": [{"index": 0, "finish_reason": "tool_calls"}]}
+            yield {"id": "chatcmpl_advisor", "choices": [{"index": 0, "delta": {"content": " resumed"}}]}
+            yield {"id": "chatcmpl_advisor", "choices": [{"index": 0, "finish_reason": "stop"}]}
+
+        return _events()
+
+
+@pytest.mark.asyncio
+async def test_normalized_openai_advisor_tool_call_reaches_orchestration_and_resumes() -> None:
+    executor = OpenAICompatibleAdapter(client=AdvisorToolReplayClient())
+    advisor = RecordingAdvisorAdapter()
+    request = AdapterMessageRequest(
+        request_id="req_openai_advisor",
+        client_model_alias="executor",
+        provider_model="fake-executor",
+        messages=[{"role": "user", "content": "review"}],
+        stream=True,
+    )
+
+    output = [event async for event in orchestrate_stream(executor.stream(request), advisor, _builder)]
+
+    assert len(advisor.calls) == 1
+    assert advisor.calls[0].messages == [{"role": "user", "content": "{'question': 'check ordering'}"}]
+    result_index = next(index for index, event in enumerate(output) if event.block_type == "tool_result")
+    resumed = next(event for event in output[result_index + 1 :] if event.delta == {"text": " resumed"})
+    assert resumed.block_type is None
 
 
 def _builder(invocation: AdvisorToolBlock) -> AdapterMessageRequest:

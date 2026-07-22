@@ -1,12 +1,14 @@
 # PROJECT
 
-Last updated: 2026-06-02
+Last updated: 2026-07-23 after v1.0 milestone
 
 ## What This Is
 
-`llm-gateway-advisor` 是一个面向 Coding Agent 的本地 API gateway。它位于 Agent 与上游 LLM provider 之间，对外优先提供 Anthropic Messages API-compatible 的 `POST /v1/messages` 入口，对内负责把 executor model 与 advisor model 的调用编排为一个可用、可测试、可观测的请求闭环。
+`llm-gateway-advisor` 是一个面向 Coding Agent 的本地 advisor-orchestrating API gateway。它位于 Agent 与上游 LLM provider 之间，对外提供 Anthropic Messages API-compatible 的 `POST /v1/messages` 入口（non-streaming 与 SSE streaming 双路径），对内负责把 executor model 与 advisor model 的调用编排为一个可用、可测试、可观测的请求闭环。
 
-v1 的产品定位不是 generic LLM proxy，而是一个以 advisor orchestration 为中心的 local gateway：优先让 Claude Code 通过兼容 Anthropic Messages API 的方式接入，并在网关内部完成 advisor tool 注入、拦截、子调用、结果回填与流恢复。
+v1 的产品定位不是 generic LLM proxy，而是一个以 advisor orchestration 为中心的 local gateway：优先让 Claude Code 通过兼容 Anthropic Messages API 的方式接入，并在网关内部完成 advisor tool 注入、`tool_use` 拦截、executor stream 暂停、advisor 非流式子调用、`tool_result` 回填与 stream 恢复，全程保持可消费的 SSE event order。所有 provider 调用经由 adapter boundary 收敛，canonical transcript、session ledger、usage 聚合与安全治理边界统一由 gateway 层承担。
+
+v1.0 已于 2026-07-23 shipped（milestone audit passed，25/25 requirements satisfied）。
 
 ## Core Value
 
@@ -14,45 +16,61 @@ v1 的产品定位不是 generic LLM proxy，而是一个以 advisor orchestrati
 2. 把复杂的 provider 差异、streaming 编排、usage 统计、错误归一化与安全边界收敛到 gateway 层。
 3. 用行为等价而非 schema 全量兼容的方式，优先达成可工作的 v1 验收闭环。
 
+## Current State
+
+- **Milestone：** v1.0 shipped 2026-07-23（P0–P4，5 phases，24 plans，全部 verification passed）。
+- **Audit：** passed — 25/25 requirements satisfied，4/4 E2E flows pass，1 accepted override (R25)。见 `.planning/milestones/v1.0-MILESTONE-AUDIT.md`。
+- **规模：** Python ~6990 LOC（src ~3171 / tests ~3698 / scripts ~121），56 个 .py 文件；193 commits。
+- **测试：** `uv run pytest -q` → 168 passed, 1 warning（外部 Starlette/httpx TestClient deprecation）。
+- **Tech stack（v1 锁定，已通过 spike 验证）：** Python 3.14、FastAPI、Pydantic / pydantic-settings、httpx、structlog、uvicorn、LangGraph（orchestration state contract）、Anthropic SDK（主 adapter）、LiteLLM（次级 OpenAI-compatible adapter）、pytest。
+- **验收路径：** fixture-first golden contract tests + fake provider replay（全网络无关）；Claude Code smoke 经 `scripts/smoke_offline.py` 离线 launcher 复现（无需 live API key）；`validate-config` dry-run CLI 抽查 exit 0。
+- **Deferred：** R19 硬性 budget cutoff（metadata-only，`enforcement_enabled=False`）、R25 三项 operator client-integration 确认项。详见 `.planning/STATE.md`。
+
 ## Requirements Validated
 
-以下方向已经被确认并进入有效范围：
+以下方向在 v1.0 中已验证交付：
 
-- v1 必须支持 non-streaming 与 SSE streaming。
-- v1 首发 ingress 为 Anthropic Messages API-compatible `POST /v1/messages`。
-- v1 advisor tool 目标是行为等价，不追求官方 schema 完整兼容。
-- streaming advisor orchestration 是核心验收路径，不是可选增强项。
-- provider 调用必须经由 adapter boundary，不能把 provider 细节泄漏到 ingress/orchestrator。
-- 需要 canonical transcript model，保留 roles、content block order、block type、IDs、tool_use_id、stop_reason、usage metadata。
-- 需要 auth/header allowlist、secret redaction、usage/cost controls、structured observability 与 golden contract tests。
-- v1 首发 Agent 范围以 Claude Code 为先。
+- ✓ non-streaming 与 SSE streaming 双路径 — v1.0（R1–R3, R9）
+- ✓ 首发 ingress 为 Anthropic Messages API-compatible `POST /v1/messages` — v1.0（R1）
+- ✓ streaming advisor orchestration 全链路（tool 注入 / 拦截 / hold / 子调用 / result 回填 / resume / event order） — v1.0（R5–R9）
+- ✓ provider 调用经由 adapter boundary，provider 细节不泄漏到 ingress/orchestrator — v1.0（R13）
+- ✓ adapter 覆盖 non-streaming / streaming / capability metadata / usage extraction / error normalization — v1.0（R14）
+- ✓ 两个真实 adapter 路径（Anthropic 主 + feature flag 后 LiteLLM-backed OpenAI-compatible 次） — v1.0（R15）
+- ✓ canonical transcript model（roles / block order / IDs / tool_use_id / stop_reason / usage metadata）与 multi-turn advisor history 一致性校验 — v1.0（R10, R11）
+- ✓ session ledger 策略（process-local，metadata-derived identity） — v1.0（R12）
+- ✓ auth/header allowlist、secret redaction、provider URL/model controls — v1.0（R16–R18）
+- ✓ usage/cost aggregation（executor + advisor）与 budget metadata 姿态（metadata-only，cutoff 后置） — v1.0（R19, R20）
+- ✓ structured observability（request / provider call / advisor orchestration / error） — v1.0（R21）
+- ✓ golden contract tests、fake provider 测试替身、dry-run config validation、Claude Code smoke 离线路径 — v1.0（R22–R25；R25 satisfied-with-accepted-override）
+- ✓ advisor 兼容策略为行为等价优先，不追求官方 schema 完整兼容 — v1.0
+- ✓ 首发 Agent 范围以 Claude Code 为先 — v1.0
+
+完整逐条 evidence 见 `.planning/milestones/v1.0-REQUIREMENTS.md` 与 `.planning/milestones/v1.0-MILESTONE-AUDIT.md`。
 
 ## Active Scope
 
-当前初始化阶段的 Active Scope：
+v1.0 已交付。当前 Active Scope 为 post-v1 候选（未规划，等价于 P5 / v2 candidates）：
 
-- 明确 v1 API contract、配置形状、provider adapter interface、transcript model 与 acceptance fixtures。
-- 规划 gateway-owned advisor state machine：
-  - 注入行为等价 advisor tool
-  - 识别完整 advisor tool invocation
-  - 暂停或 hold executor stream
-  - 发起 advisor 非流式子调用
-  - 注入 advisor result/history
-  - 恢复 executor stream
-  - 保证 SSE event order
-- 将 provider 能力限定为：non-streaming messages、streaming messages、capability metadata、usage extraction、error normalization。
-- 以 fake provider、golden fixtures 与 Claude Code smoke path 作为早期验收主线。
+- 评估 OpenAI ingress 兼容层。
+- 更多 Coding Agent（Codex/OpenCode）的首方验收路径。
+- official advisor schema 的更高兼容度或 exact-schema mode。
+- 持久化 session ledger / transcript storage。
+- 更丰富的 provider 矩阵与 provider-specific optimization。
+- 打包、发行、安装器与更完整的本地开发体验封装。
+- R19 硬性 budget cutoff 决策（保留 metadata-only 或排期 post-v1 phase）。
+- R25 三项 operator client-integration 确认（真实 Claude Code CLI / live API key / client-specific headers）。
 
 ## Out of Scope
 
-以下内容不属于 v1 初始化与实施承诺：
+以下内容不属于 v1 承诺（v1.0 已确认维持此边界）：
 
-- 通用 OpenAI ingress 兼容层。
-- 官方 advisor schema 的完整逐字段兼容与所有 beta 细节复刻。
+- 通用 OpenAI ingress 兼容层（post-v1 候选，v1 未做）。
+- 官方 advisor schema 的完整逐字段兼容与所有 beta 细节复刻（v1 以行为等价交付）。
 - 面向所有 Coding Agent 的一次性全面兼容；Codex/OpenCode 留到 post-v1。
-- 一开始就支持所有 provider 的最优特性；v1 先走窄路径。
+- 一开始就支持所有 provider 的最优特性；v1 先走窄路径（Anthropic + 一个 feature-flagged 次级 adapter）。
 - 持久化 session storage、复杂多租户控制面、托管 SaaS 形态。
 - 包装、安装器、桌面应用或 IDE plugin 形态。
+- 真实 budget enforcement / cutoff 引擎（v1 仅 metadata-only，后置到 post-v1）。
 
 ## Context
 
@@ -62,45 +80,61 @@ v1 的产品定位不是 generic LLM proxy，而是一个以 advisor orchestrati
 - 原生 advisor 能力具有 provider 绑定性，不利于多 provider 组合。
 - streaming 过程中插入 advisor 子调用时，最难的是事件暂停、结果注入与恢复顺序。
 
-因此，本项目优先解决的是“在一个 Anthropic-compatible gateway 中，以行为等价方式复现 advisor 编排”，而不是“把所有 provider 简单透传”。
+因此，本项目优先解决的是"在一个 Anthropic-compatible gateway 中，以行为等价方式复现 advisor 编排"，而不是"把所有 provider 简单透传"。
 
 ## Constraints
 
-- 技术栈暂不锁定；Python/FastAPI/LiteLLM 仅为候选，必须先完成协议与 streaming spike 验证。
-- v1 必须同时支持 non-streaming 与 SSE streaming。
-- advisor 子调用在当前规划中按非流式处理，以降低 orchestration 复杂度。
-- 需要严格控制 header/auth 透传边界，避免 secret 泄露与未授权 provider 参数透传。
-- 需要把 usage/cost 统计纳入 gateway 责任域，而不是依赖上游 provider 自行表达。
-- Context7/FastAPI/LiteLLM/Anthropic 文档现阶段存在 quota 限制导致的验证缺口，相关实现前需要重新验证。
+- v1 技术栈已锁定（见 Current State），候选 FastAPI/LiteLLM 已在 P0 spike 与 P1–P4 runtime 中验证通过。
+- v1 同时支持 non-streaming 与 SSE streaming。
+- advisor 子调用在 v1 按非流式处理，以降低 orchestration 复杂度。
+- 严格控制 header/auth 透传边界，避免 secret 泄露与未授权 provider 参数透传（allowlist + config-owned target authority）。
+- usage/cost 统计纳入 gateway 责任域；budget 闭环在 v1 为 metadata-only，硬性 cutoff 后置。
 
 ## Key Decisions
 
-1. 产品定位：v1 是 advisor-orchestrating local gateway，不是 generic LLM proxy。
-2. 首发入口：Anthropic Messages API-compatible `POST /v1/messages`。
-3. 首发 Agent：Claude Code 优先，其他 Agent 后置。
-4. streaming：v1 必须支持，且 advisor orchestration 的 streaming 路径为核心验收。
-5. advisor 兼容目标：行为等价优先，不追求官方 schema 完整兼容。
-6. provider 集成方式：所有 provider 调用必须走 adapter boundary。
-7. 状态模型：需要 canonical transcript 与 gateway-owned advisor state machine。
-8. 安全与治理：需要 allowlist、redaction、usage/cost controls、structured observability。
+v1.0 初始化阶段决策（PROJECT/REQUIREMENTS/ROADMAP 收敛期）：
+
+1. 产品定位：v1 是 advisor-orchestrating local gateway，不是 generic LLM proxy。（outcome: delivered）
+2. 首发入口：Anthropic Messages API-compatible `POST /v1/messages`。（outcome: delivered）
+3. 首发 Agent：Claude Code 优先，其他 Agent 后置。（outcome: delivered，smoke 离线复现）
+4. streaming：v1 必须支持，且 advisor orchestration 的 streaming 路径为核心验收。（outcome: delivered，golden contract tests 覆盖）
+5. advisor 兼容目标：行为等价优先，不追求官方 schema 完整兼容。（outcome: delivered）
+6. provider 集成方式：所有 provider 调用必须走 adapter boundary。（outcome: delivered，双 adapter）
+7. 状态模型：需要 canonical transcript 与 gateway-owned advisor state machine。（outcome: delivered）
+8. 安全与治理：需要 allowlist、redaction、usage/cost controls、structured observability。（outcome: delivered）
+
+v1.0 实施期决策（从 SUMMARY / 审计提取，带 outcome）：
+
+9. adapter 路线：`anthropic` 为主、`openai_compatible`（LiteLLM-backed）为 feature flag 后次级，config + registry 双门 fail-closed。（outcome: delivered）
+10. session identity 只从 request body metadata / user 字段派生，绝不接受 session header 路由。（outcome: delivered）
+11. capability 检查在 provider 调用前执行，且兼容 sync/awaitable 两种 `capabilities()` 形态（`inspect.isawaitable`）。（outcome: delivered，曾为 P3 blocker）
+12. malformed advisor tool JSON 改为 emit 绑定 `tool_use_id` 的 terminal error `tool_result`，复用注入/resume 路径（不再 skip）。（outcome: delivered，曾为 P3 blocker）
+13. usage/budget 范围：v1 交付 aggregation + `BudgetMetadata` metadata-only 姿态，`enforcement_enabled=False`，硬性 cutoff 后置。（outcome: delivered，R19 scope note）
+14. Claude Code 配置：`ANTHROPIC_BASE_URL` 指向 gateway root，`/v1/messages` 路由由 gateway 拥有。（outcome: delivered）
+15. Phase 0 golden YAML 作为 golden source，钉死运行时 JSON fixture 事件序列/ordering（24-test baseline）。（outcome: delivered，关闭 fixture 漂移 integration blocker）
 
 ## Evolution
 
 ### 当前阶段
 
-Phase 2 (streaming + advisor orchestration MVP) 已完成 — 实现了 SSE streaming pass-through、advisor hold/resume state machine、golden contract tests。
+v1.0 已交付。P0–P4 五个 phase 全部 verification passed，milestone audit passed（25/25 requirements，1 accepted override）。
 
-### 下一步演化
+### 已完成
 
 - Phase 0：协议与 streaming spike，收敛 contract 与接口。✓
 - Phase 1：Anthropic Messages gateway skeleton。✓
 - Phase 2：streaming + advisor orchestration MVP。✓
-- Phase 3：multi-turn ledger + provider adapters。
-- Phase 4：hardening + Claude Code acceptance。
-- Phase 5：post-v1 expansion。
+- Phase 3：multi-turn ledger + provider adapters。✓
+- Phase 4：hardening + Claude Code acceptance。✓
+
+### 下一步演化
+
+- Phase 5：post-v1 expansion（未规划，对应 v2 candidates）。
+- 可选 follow-up（非阻塞）：关闭 R25 override（真实 Claude Code CLI + live API key 端到端）、决定 R19 enforcement 姿态。
 
 ### 演化原则
 
 - 先走窄而深的 Claude Code + Anthropic Messages 闭环。
 - 先验证 streaming 编排正确性，再扩展 provider 广度。
-- 对无法从仓库内证实的第三方文档细节，先标记验证缺口，不预设最终实现承诺。
+- fixture-first：用 golden fixtures 与 fake provider replay 钉死协议与事件顺序，再扩 runtime。
+- 对无法从仓库内证实的第三方文档细节，先标记验证缺口，不预设最终实现承诺（v1 期间这些缺口已通过 runtime 验证关闭）。

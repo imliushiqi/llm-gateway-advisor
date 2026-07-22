@@ -1,6 +1,6 @@
 # PROJECT
 
-Last updated: 2026-07-23 after v1.0 milestone
+Last updated: 2026-07-23 (v2.0 milestone started)
 
 ## What This Is
 
@@ -47,30 +47,32 @@ v1.0 已于 2026-07-23 shipped（milestone audit passed，25/25 requirements sat
 
 完整逐条 evidence 见 `.planning/milestones/v1.0-REQUIREMENTS.md` 与 `.planning/milestones/v1.0-MILESTONE-AUDIT.md`。
 
-## Active Scope
+## Current Milestone: v2.0 Production-Ready Multi-Agent Gateway
 
-v1.0 已交付。当前 Active Scope 为 post-v1 候选（未规划，等价于 P5 / v2 candidates）：
+**Goal:** 把 v1.0 的 Claude Code + Anthropic 窄路径闭环扩展为可日常使用的完整产品：多 Agent 入口、多 provider 矩阵、持久化状态、真实 budget enforcement 与可安装分发形态。
 
-- 评估 OpenAI ingress 兼容层。
-- 更多 Coding Agent（Codex/OpenCode）的首方验收路径。
-- official advisor schema 的更高兼容度或 exact-schema mode。
-- 持久化 session ledger / transcript storage。
-- 更丰富的 provider 矩阵与 provider-specific optimization。
-- 打包、发行、安装器与更完整的本地开发体验封装。
-- R19 硬性 budget cutoff 决策（保留 metadata-only 或排期 post-v1 phase）。
-- R25 三项 operator client-integration 确认（真实 Claude Code CLI / live API key / client-specific headers）。
+**Target features:**
+
+- OpenAI ingress 兼容层（`POST /v1/chat/completions`，non-streaming + streaming），让 Codex/OpenCode 等 OpenAI-protocol Agent 接入同一 advisor orchestration 闭环。
+- 持久化 session ledger / transcript storage（可插拔 backend，默认本地持久化，重启后 session 语义可恢复）。
+- R19 硬性 budget enforcement / cutoff：`enforcement_enabled` 可配置，超限时按协议正确地终止/拒绝并返回结构化错误。
+- Provider 矩阵扩展：DeepSeek / OpenRouter / GLM 等经 OpenAI-compatible adapter 的配置化 preset 与 fixture-backed 验证路径。
+- Advisor schema 兼容度提升：提供更接近官方 advisor schema 的兼容 mode（行为等价仍为底线）。
+- 打包与发行：pip/uvx 可安装、CLI entrypoint（serve / validate-config / smoke）、快速启动的本地开发体验。
+- 更多 Agent 首方验收：Codex / OpenCode 的 fixture-first 离线 smoke 验收路径。
+
+**Out-of-band（不计入 v2.0 承诺）：** R25 三项 operator client-integration 确认（真实 Claude Code CLI session / live API key / client-specific headers）仍需 operator 侧真实 credential，保持 out-of-band。
 
 ## Out of Scope
 
-以下内容不属于 v1 承诺（v1.0 已确认维持此边界）：
+以下内容不属于 v2.0 承诺（在 v2.0 规划期确认）：
 
-- 通用 OpenAI ingress 兼容层（post-v1 候选，v1 未做）。
-- 官方 advisor schema 的完整逐字段兼容与所有 beta 细节复刻（v1 以行为等价交付）。
-- 面向所有 Coding Agent 的一次性全面兼容；Codex/OpenCode 留到 post-v1。
-- 一开始就支持所有 provider 的最优特性；v1 先走窄路径（Anthropic + 一个 feature-flagged 次级 adapter）。
-- 持久化 session storage、复杂多租户控制面、托管 SaaS 形态。
-- 包装、安装器、桌面应用或 IDE plugin 形态。
-- 真实 budget enforcement / cutoff 引擎（v1 仅 metadata-only，后置到 post-v1）。
+- 托管 SaaS 形态、复杂多租户控制面、集中式计费系统。
+- 桌面应用、IDE plugin、图形化安装器（v2.0 分发形态为 pip/uvx CLI）。
+- 官方 advisor beta schema 的 100% 逐字段逐 beta 复刻（v2.0 提升兼容度，行为等价仍为底线）。
+- 面向所有 provider 的最优特性适配；provider 矩阵扩展仍走 OpenAI-compatible adapter 配置化路径。
+- advisor 子调用 streaming 化（advisor 子调用仍按非流式处理）。
+- R25 三项 operator client-integration 确认（真实 CLI session / live API key / client-specific headers）——out-of-band，需 operator 侧真实 credential。
 
 ## Context
 
@@ -117,20 +119,16 @@ v1.0 实施期决策（从 SUMMARY / 审计提取，带 outcome）：
 
 ### 当前阶段
 
-v1.0 已交付。P0–P4 五个 phase 全部 verification passed，milestone audit passed（25/25 requirements，1 accepted override）。
+v2.0（Production-Ready Multi-Agent Gateway）规划中：OpenAI ingress、持久化 ledger、budget enforcement、provider 矩阵、advisor schema 兼容 mode、打包发行、多 Agent 验收。
 
 ### 已完成
 
-- Phase 0：协议与 streaming spike，收敛 contract 与接口。✓
-- Phase 1：Anthropic Messages gateway skeleton。✓
-- Phase 2：streaming + advisor orchestration MVP。✓
-- Phase 3：multi-turn ledger + provider adapters。✓
-- Phase 4：hardening + Claude Code acceptance。✓
+- v1.0（P0–P4）：protocol spike、gateway skeleton、streaming advisor orchestration MVP、multi-turn ledger + 双 adapter、hardening + Claude Code acceptance。✓ shipped 2026-07-23
 
 ### 下一步演化
 
-- Phase 5：post-v1 expansion（未规划，对应 v2 candidates）。
-- 可选 follow-up（非阻塞）：关闭 R25 override（真实 Claude Code CLI + live API key 端到端）、决定 R19 enforcement 姿态。
+- v2.0 phases：由 v2.0 ROADMAP 定义（phase 编号从 5 继续）。
+- 可选 follow-up（非阻塞、out-of-band）：关闭 R25 override（真实 Claude Code CLI + live API key 端到端）。
 
 ### 演化原则
 

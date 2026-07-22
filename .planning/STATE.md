@@ -1,15 +1,16 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.0
-milestone_name: Advisor-Orchestrating Local Gateway
-status: milestone_complete
-last_updated: "2026-07-23"
+milestone: v2.0
+milestone_name: Production-Ready Multi-Agent Gateway
+status: planning
+last_updated: "2026-07-22T17:12:06.706Z"
+last_activity: 2026-07-22
 progress:
-  total_phases: 5   # v1 phases P0–P4 (P5 Post-v1 Expansion 不属 v1 承诺，不计入)
-  completed_phases: 5
-  total_plans: 24
-  completed_plans: 24
-  percent: 100
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # STATE
@@ -85,3 +86,10 @@ v1.0 实施期主要产出（按 phase）：
 - 2026-07-23: Phase 04 re-verification passed（7/7，1 accepted override），R25 经离线 smoke 等价路径关闭。
 - 2026-07-23: v1.0 milestone audit passed（25/25 requirements，4/4 flows，R25 accepted override，R19 scope note）。
 - 2026-07-23: v1.0 milestone archived（归档至 `.planning/milestones/`，REQUIREMENTS.md 移除并归档）。
+
+## Current Position
+
+Phase: Not started (defining requirements)
+Plan: —
+Status: Defining requirements
+Last activity: 2026-07-22 — Milestone v2.0 started

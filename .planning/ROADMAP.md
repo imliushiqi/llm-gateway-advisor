@@ -119,7 +119,13 @@ Plans:
   3. 每个 preset 的 streaming、tool-call 与 usage 形态由 fake-provider fixture capability matrix 验证；不支持所需能力时 registry fail-closed，而不是静默降级。
   4. v1.0 的 168-test golden baseline 原样通过。
 
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+
+- [ ] 08-01-PLAN.md — Normalize config-owned OpenAI-compatible adapter calls and tool-call streams.
+- [ ] 08-02-PLAN.md — Define and validate static versioned DeepSeek, OpenRouter, and GLM presets.
+- [ ] 08-03-PLAN.md — Replay provider capability matrices and enforce fail-closed dispatch gates.
 
 ### Phase 9: OpenAI Chat Completions Ingress
 

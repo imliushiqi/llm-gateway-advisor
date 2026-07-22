@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 07-02-PLAN.md
-last_updated: "2026-07-22T21:30:15Z"
-last_activity: 2026-07-22 -- Phase 07 plan 02 completed
+stopped_at: Completed 07-03-PLAN.md
+last_updated: "2026-07-23T00:15:00Z"
+last_activity: 2026-07-23 -- Phase 07 plan 03 completed
 progress:
   total_phases: 7
   completed_phases: 2
@@ -25,10 +25,10 @@ See: `.planning/PROJECT.md` (updated 2026-07-23)
 
 ## Current Position
 
-Phase: 07 (Hard Budget Enforcement) — EXECUTING
+Phase: 07 (Hard Budget Enforcement) — COMPLETE
 Plan: 3 of 3
-Status: Executing Phase 07 — 07-02 complete
-Last activity: 2026-07-22 -- Phase 07 plan 02 completed
+Status: Phase 07 complete
+Last activity: 2026-07-23 -- Phase 07 plan 03 completed
 
 Progress: [██████████] 100%
 
@@ -36,18 +36,18 @@ Progress: [██████████] 100%
 
 **Velocity:**
 
-- Total v2.0 plans completed: 9
+- Total v2.0 plans completed: 10
 - Average duration: 15.0 min
-- Total execution time: 135 min
+- Total execution time: 150 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| P5–P11 | 9 | 135 min | 15.0 min |
+| P5–P11 | 10 | 150 min | 15.0 min |
 | 5 | 3 | - | - |
 | 6 | 4 | - | - |
-| 7 | 2 | 19 min | 9.5 min |
+| 7 | 3 | 34 min | 11.3 min |
 
 **Recent Trend:**
 
@@ -70,6 +70,7 @@ Progress: [██████████] 100%
 - P7 budget foundation: `BudgetConfig` is default-off, uses bounded `max_session_tokens`, reserves each provider dispatch by `max_tokens`, and retains the conservative reservation when provider usage is absent.
 - P7 call identity: reservation and settlement keys are `(session_id, request_id, call_id)` so executor, advisor, and retry dispatches remain distinct.
 - P7 budget authority: SessionStore atomically reserves per dispatch and retains active or unknown-usage calls conservatively across SQLite restart.
+- P7 enforcement: shared services reserve executor/advisor dispatches, settle through SessionStore, and stop an observed over-budget Anthropic stream with one terminal `event: error` frame.
 - P8 before P9 acceptance: OpenAI-compatible adapter must normalize tool-call streams and presets must fail closed before OpenAI advisor claims.
 - P10 follows both tool surfaces; `AdvisorSchemaPolicy` must not fork orchestration.
 - P11 closes with installable CLI and OpenCode acceptance; Codex remains deferred pending a Responses-wire spike.
@@ -94,6 +95,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-22
-Stopped at: Completed 07-02-PLAN.md
-Resume file: .planning/phases/07-hard-budget-enforcement/07-03-PLAN.md
+Last session: 2026-07-23
+Stopped at: Completed 07-03-PLAN.md
+Resume file: None

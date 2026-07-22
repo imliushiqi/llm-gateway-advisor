@@ -41,7 +41,7 @@ v2.0 从已交付的 Anthropic + Claude Code 窄路径扩展为可日常运行�
 
 - [x] **Phase 5: Shared Gateway Seam** - 将 Anthropic wire protocol 从共享业务工作流中解耦，并冻结 v1 回归基线。
 - [x] **Phase 6: Durable Session Ledger** - 通过 async store port 和默认 SQLite backend 提供可恢复、redacted 的 session ledger。
-- [ ] **Phase 7: Hard Budget Enforcement** - 在共享工作流中为 executor 与 advisor 调用执行可审计的 session 硬预算。
+- [x] **Phase 7: Hard Budget Enforcement** - 在共享工作流中为 executor 与 advisor 调用执行可审计的 session 硬预算。
 - [ ] **Phase 8: Provider Presets & Tool Normalization** - 以 verified preset 和 canonical OpenAI tool events 安全扩展 provider 矩阵。
 - [ ] **Phase 9: OpenAI Chat Completions Ingress** - 让 OpenAI-protocol Agent 经独立 wire translator 使用同一 advisor workflow。
 - [ ] **Phase 10: Advisor Schema Modes** - 在不分叉 orchestration 的前提下提供 behavioral 与 high_fidelity schema mode。
@@ -105,7 +105,7 @@ Plans:
 
 - [x] 07-01-PLAN.md — Define default-off budget configuration and shared policy contracts.
 - [x] 07-02-PLAN.md — Add atomic durable reservation and idempotent settlement to SessionStore.
-- [ ] 07-03-PLAN.md — Enforce shared gateway dispatch budgets and Anthropic terminal errors.
+- [x] 07-03-PLAN.md — Enforce shared gateway dispatch budgets and Anthropic terminal errors.
 
 ### Phase 8: Provider Presets & Tool Normalization
 
@@ -181,7 +181,7 @@ Plans:
 | P0–P4 | v1.0 | 24/24 | Complete | 2026-07-23 |
 | P5. Shared Gateway Seam | v2.0 | 3/3 | Complete | 2026-07-22 |
 | P6. Durable Session Ledger | v2.0 | 4/4 | Complete | 2026-07-23 |
-| P7. Hard Budget Enforcement | v2.0 | 2/3 | In progress | 2026-07-22 |
+| P7. Hard Budget Enforcement | v2.0 | 3/3 | Complete | 2026-07-23 |
 | P8. Provider Presets & Tool Normalization | v2.0 | 0/TBD | Not started | - |
 | P9. OpenAI Chat Completions Ingress | v2.0 | 0/TBD | Not started | - |
 | P10. Advisor Schema Modes | v2.0 | 0/TBD | Not started | - |

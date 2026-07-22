@@ -41,6 +41,18 @@ def _validate(settings: Settings) -> list[str]:
     return validate_settings(settings)
 
 
+def test_validation_rejects_enabled_budget_without_allowance() -> None:
+    settings = _settings(budget={"enforcement_enabled": True, "max_session_tokens": None})
+
+    from llm_gateway_advisor.config.validate import ConfigValidationError
+
+    with pytest.raises(ConfigValidationError) as exc_info:
+        _validate(settings)
+
+    assert "budget.max_session_tokens" in str(exc_info.value)
+    assert "positive" in str(exc_info.value)
+
+
 def test_example_config_validates_successfully() -> None:
     settings = load_settings(Path("config/gateway.example.yaml"))
 

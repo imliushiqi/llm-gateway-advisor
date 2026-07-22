@@ -5,7 +5,22 @@ import pytest
 from pydantic import ValidationError
 
 from llm_gateway_advisor.app import create_app
-from llm_gateway_advisor.config.settings import LedgerConfig, Settings, load_settings
+from llm_gateway_advisor.config.settings import BudgetConfig, LedgerConfig, Settings, load_settings
+
+
+def test_budget_config_defaults_off_and_requires_positive_limit_when_enabled() -> None:
+    settings = Settings()
+
+    assert settings.budget.enforcement_enabled is False
+    assert settings.budget.max_session_tokens is None
+    assert BudgetConfig(enforcement_enabled=True, max_session_tokens=2_000).max_session_tokens == 2_000
+
+    with pytest.raises(ValidationError):
+        BudgetConfig(enforcement_enabled=True)
+    with pytest.raises(ValidationError):
+        BudgetConfig(enforcement_enabled=True, max_session_tokens=0)
+    with pytest.raises(ValidationError):
+        BudgetConfig(enforcement_enabled=True, max_session_tokens=1_000_000_001)
 
 
 def test_ledger_config_defaults_to_sqlite_and_validates_backend(tmp_path: Path) -> None:

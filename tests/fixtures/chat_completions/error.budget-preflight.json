@@ -6,7 +6,7 @@
       "model": "budget-model",
       "messages": [{"role": "user", "content": "budget"}],
       "max_completion_tokens": 8,
-      "metadata": {"user_id": "budget-user"}
+      "user_id": "budget-user"
     }
   },
   "expected_output": {

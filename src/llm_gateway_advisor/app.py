@@ -10,6 +10,7 @@ from fastapi import FastAPI
 from llm_gateway_advisor.adapters.base import ProviderAdapter
 from llm_gateway_advisor.adapters.registry import AdapterRegistry, build_adapter_registry, registry_from_adapters
 from llm_gateway_advisor.config.settings import Settings, load_settings
+from llm_gateway_advisor.ingress.chat_completions import create_chat_completion
 from llm_gateway_advisor.ingress.errors import register_error_handlers
 from llm_gateway_advisor.ingress.messages import create_message
 from llm_gateway_advisor.ledger.base import SessionStore
@@ -49,6 +50,12 @@ def create_app(
     app.add_api_route(
         app_settings.ingress.path,
         create_message,
+        methods=["POST"],
+        response_model=None,
+    )
+    app.add_api_route(
+        "/v1/chat/completions",
+        create_chat_completion,
         methods=["POST"],
         response_model=None,
     )

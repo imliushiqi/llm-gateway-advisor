@@ -40,6 +40,10 @@ def _fixture(name: str) -> dict:
 
 
 def _client(adapter: CountingAdapter, **settings_values) -> TestClient:
+    settings_values = dict(settings_values)
+    gateway_token = settings_values.pop("gateway_token", None)
+    if gateway_token is not None:
+        settings_values["LLM_GATEWAY_TOKEN"] = gateway_token
     settings = Settings(
         routes={
             MODEL_ALIAS: RouteConfig(
@@ -69,7 +73,7 @@ def test_chat_completions_invalid_requests_fail_before_provider_dispatch() -> No
         {"model": MODEL_ALIAS, "messages": [{"role": "user", "content": "hi"}], "max_completion_tokens": 8, "max_tokens": 7},
         {"model": MODEL_ALIAS, "messages": [{"role": "user", "content": "hi"}], "max_tokens": 8, "temperature": 2.1},
         {"model": MODEL_ALIAS, "messages": [{"role": "user", "content": "hi"}], "max_tokens": 8, "presence_penalty": 1},
-        {"model": MODEL_ALIAS, "messages": [{"role": "user", "content": "hi"}], "max_tokens": 8, "tools": [{"type": "function", "function": {"name": "bad", "parameters": {}}}]},
+        {"model": MODEL_ALIAS, "messages": [{"role": "user", "content": "hi"}], "max_tokens": 8, "tools": [{"type": "function", "function": {"name": "bad", "parameters": {}, "unexpected": True}}]},
     ]
     for body in cases:
         adapter = CountingAdapter()

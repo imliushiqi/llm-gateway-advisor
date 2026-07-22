@@ -41,7 +41,7 @@ def _client(adapter: ChatCompletionAdapter, *, gateway_token: str | None = None)
             )
         },
         providers={"fake": {"api_key": "test"}},
-        gateway_token=gateway_token,
+        **({"LLM_GATEWAY_TOKEN": gateway_token} if gateway_token is not None else {}),
     )
     return TestClient(create_app(settings=settings, adapters={"fake": adapter}))
 

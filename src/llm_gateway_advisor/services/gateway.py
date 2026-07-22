@@ -467,7 +467,15 @@ async def complete(
 
     await _settle_budget(ledger, executor_reservation, adapter_response.usage)
 
-    if not any(block.type == "text" and block.text for block in adapter_response.content_blocks):
+    has_text = any(block.type == "text" and block.text for block in adapter_response.content_blocks)
+    has_client_tool_call = any(
+        block.type == "tool_use"
+        and (block.id or block.tool_use_id)
+        and isinstance(block.data.get("name"), str)
+        and block.data.get("name") != "advisor"
+        for block in adapter_response.content_blocks
+    )
+    if not has_text and not has_client_tool_call:
         raise GatewayError(
             error_type=PROVIDER_CONTRACT_ERROR,
             message="Provider response did not match the expected contract.",

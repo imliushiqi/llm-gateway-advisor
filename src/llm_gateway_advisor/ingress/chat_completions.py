@@ -289,8 +289,9 @@ def _stream_chunk(
     model: str,
     choices: list[dict[str, Any]],
     usage: AdapterUsage | None = None,
+    error: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    return {
+    chunk = {
         "id": response_id,
         "object": "chat.completion.chunk",
         "created": 0,
@@ -298,6 +299,9 @@ def _stream_chunk(
         "choices": choices,
         "usage": _usage(usage) if usage is not None else None,
     }
+    if error is not None:
+        chunk["error"] = error
+    return chunk
 
 
 class _OpenAIStreamRenderer:
@@ -318,6 +322,20 @@ class _OpenAIStreamRenderer:
 
     def render(self, event: GatewayStreamEvent) -> list[dict[str, Any]]:
         response_id = self._response_id(event)
+        if event.kind == BUDGET_EXCEEDED:
+            return [
+                _stream_chunk(
+                    response_id=response_id,
+                    model=self.model,
+                    choices=[{"index": 0, "delta": {}, "finish_reason": "error"}],
+                    error={
+                        "message": "Session token budget exceeded.",
+                        "type": BUDGET_EXCEEDED,
+                        "param": None,
+                        "code": BUDGET_EXCEEDED,
+                    },
+                )
+            ]
         if event.kind == "message_delta":
             if event.usage is not None:
                 self.terminal_usage = event.usage
@@ -421,6 +439,8 @@ async def _create_chat_completions_stream(
         async for event in gateway_events:
             for chunk in renderer.render(event):
                 yield f"data: {json.dumps(chunk, separators=(',', ':'))}\n\n"
+            if event.kind == BUDGET_EXCEEDED:
+                return
         if renderer.response_id is not None and include_usage:
             yield f"data: {json.dumps(_stream_chunk(response_id=renderer.response_id, model=model, choices=[], usage=renderer.terminal_usage or AdapterUsage()), separators=(',', ':'))}\n\n"
         yield "data: [DONE]\n\n"

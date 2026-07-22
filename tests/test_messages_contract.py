@@ -8,7 +8,8 @@ from llm_gateway_advisor.adapters.openai_compatible import OpenAICompatibleAdapt
 from llm_gateway_advisor.adapters.registry import AdapterRegistry
 from llm_gateway_advisor.config.settings import ProviderEndpoint, RouteConfig, Settings
 from llm_gateway_advisor.ingress.messages import MessageParam, MessagesRequest
-from llm_gateway_advisor.services.messages import handle_messages_create
+from llm_gateway_advisor.services.gateway import GatewayRequest, complete
+from llm_gateway_advisor.transcript.conversion import build_transcript_from_messages
 
 
 def test_post_messages_non_streaming_success_matches_fixture(
@@ -75,8 +76,23 @@ class ServiceLiteLLMClient:
         }
 
 
+def _gateway_request(request_id: str, body: MessagesRequest) -> GatewayRequest:
+    messages = [message.model_dump(exclude_none=True) for message in body.messages]
+    system = [block.model_dump(exclude_none=True) for block in body.system] if isinstance(body.system, list) else body.system
+    return GatewayRequest(
+        request_id=request_id,
+        client_model_alias=body.model,
+        transcript=build_transcript_from_messages(messages, request_id=request_id),
+        system=system,
+        max_tokens=body.max_tokens,
+        stream=body.stream,
+        temperature=body.temperature,
+        stop_sequences=body.stop_sequences,
+    )
+
+
 @pytest.mark.asyncio
-async def test_handle_messages_create_uses_real_anthropic_adapter_behind_registry_gate() -> None:
+async def test_complete_uses_real_anthropic_adapter_behind_registry_gate() -> None:
     settings = Settings(
         routes={
             "anthropic-alias": RouteConfig(
@@ -94,16 +110,16 @@ async def test_handle_messages_create_uses_real_anthropic_adapter_behind_registr
         max_tokens=64,
     )
 
-    response = await handle_messages_create("req_anthropic_service", request, settings, {}, adapter_registry=registry)
+    response = await complete(_gateway_request("req_anthropic_service", request), settings, {}, adapter_registry=registry)
 
-    assert response.content[0].text == "anthropic service path"
+    assert response.content_blocks[0].text == "anthropic service path"
     assert response.usage.input_tokens == 3
     assert response.usage.output_tokens == 5
     assert registry.required == [("anthropic", "supports_non_streaming_messages")]
 
 
 @pytest.mark.asyncio
-async def test_handle_messages_create_uses_gated_real_openai_compatible_adapter() -> None:
+async def test_complete_uses_gated_real_openai_compatible_adapter() -> None:
     settings = Settings(
         routes={
             "openai-compatible-alias": RouteConfig(
@@ -125,9 +141,9 @@ async def test_handle_messages_create_uses_gated_real_openai_compatible_adapter(
         max_tokens=64,
     )
 
-    response = await handle_messages_create("req_openai_service", request, settings, {}, adapter_registry=registry)
+    response = await complete(_gateway_request("req_openai_service", request), settings, {}, adapter_registry=registry)
 
-    assert response.content[0].text == "openai compatible service path"
+    assert response.content_blocks[0].text == "openai compatible service path"
     assert response.usage.input_tokens == 7
     assert response.usage.output_tokens == 11
     assert registry.required == [("openai_compatible", "supports_non_streaming_messages")]

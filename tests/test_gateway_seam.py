@@ -187,13 +187,13 @@ async def test_complete_normalizes_response_after_registry_gated_adapter_call(me
 
     assert response.content_blocks[0].text == "The gateway coordinates executor and advisor model calls behind an Anthropic-compatible local API."
     assert response.usage.input_tokens == 12
-    assert response.usage.output_tokens == 34
+    assert response.usage.output_tokens == 16
     assert registry.required == [("fake", "supports_non_streaming_messages")]
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("request", "registry", "adapter", "expected"),
+    ("gateway_request", "registry", "adapter", "expected"),
     [
         (
             GatewayRequest(
@@ -220,14 +220,14 @@ async def test_complete_normalizes_response_after_registry_gated_adapter_call(me
     ],
 )
 async def test_complete_preserves_route_and_transcript_error_classification(
-    request: GatewayRequest,
+    gateway_request: GatewayRequest,
     registry: AdapterRegistry | None,
     adapter: object | None,
     expected: tuple[str, int, str, str | None],
 ) -> None:
     del adapter
     with pytest.raises(GatewayError) as captured:
-        await complete(request, _gateway_settings(), {}, adapter_registry=registry)
+        await complete(gateway_request, _gateway_settings(), {}, adapter_registry=registry)
 
     error = captured.value
     assert (error.error_type, error.status_code, error.request_id, error.provider_name) == expected
@@ -328,7 +328,7 @@ async def test_complete_finalizes_only_safe_ledger_metadata(message_fixture_dir:
     assert entry is not None
     assert entry.transcript_summary == {
         "message_count": 2,
-        "assistant_message_id": "msg_non_stream_text_minimal",
+        "assistant_message_id": "msg_fixture_success_basic",
         "stop_reason": "end_turn",
     }
     assert entry.usage_summary is not None

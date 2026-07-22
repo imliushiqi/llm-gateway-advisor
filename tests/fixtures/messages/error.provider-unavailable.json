@@ -2,7 +2,7 @@
   "fixture_id": "provider_error_normalized",
   "scenario": "Provider failure is normalized into a gateway-owned error shape without leaking provider internals",
   "stream": false,
-  "covered_requirements": ["R4", "R13", "R23"],
+  "covered_requirements": ["R4", "R13", "R14", "R22", "R23"],
   "input": {
     "method": "POST",
     "path": "/v1/messages",

@@ -2,7 +2,7 @@
   "fixture_id": "unknown_stop_reason_preserved",
   "scenario": "Unknown provider stop reason is normalized for gateway behavior while retaining the raw value",
   "stream": false,
-  "covered_requirements": ["R2", "R13", "R23"],
+  "covered_requirements": ["R2", "R10", "R13", "R14", "R22", "R23"],
   "input": {
     "method": "POST",
     "path": "/v1/messages",

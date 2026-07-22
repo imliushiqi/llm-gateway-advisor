@@ -8,6 +8,7 @@
     "R7",
     "R8",
     "R9",
+    "R10",
     "R22"
   ],
   "input": {
@@ -298,5 +299,10 @@
     "advisor_result_injected precedes executor_resume",
     "executor_resume precedes resumed text content_block_start",
     "message_stop is the final event"
+  ],
+  "transcript_assertions": [
+    "tool_result references toolu_advisor_001",
+    "advisor result is ordered before resumed executor text",
+    "usage metadata attaches to the terminal assistant turn"
   ]
 }

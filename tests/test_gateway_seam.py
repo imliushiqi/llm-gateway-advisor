@@ -372,7 +372,7 @@ async def test_stream_normalizes_adapter_events_through_gateway() -> None:
     adapter = GatewayStreamAdapter()
     events = [
         event
-        async for event in stream(
+        async for event in await stream(
             _gateway_request(),
             _gateway_settings(),
             {},
@@ -398,7 +398,7 @@ async def test_stream_gates_executor_and_advisor_capabilities_before_adapter_req
 
     events = [
         event
-        async for event in stream(
+        async for event in await stream(
             _gateway_request(),
             _gateway_settings(),
             {},

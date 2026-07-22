@@ -262,21 +262,24 @@ async def stream(
             forwarded_headers=request.forwarded_headers,
         )
 
-    async for event in orchestrate_stream(
-        executor_adapter.stream(executor_request),
-        advisor_adapter,
-        advisor_request_builder,
-        stream_timeout_seconds=settings.ingress.stream_timeout_seconds,
-        executor_provider=route.executor.provider,
-        executor_model=route.executor.model,
-        advisor_provider=route.advisor.provider,
-        advisor_model=route.advisor.model,
-        ledger=ledger,
-        session_id=request.session_id,
-        request_message_count=len(request.transcript.messages),
-        request_id=request.request_id,
-    ):
-        yield _gateway_stream_event(event)
+    async def gateway_events() -> AsyncIterator[GatewayStreamEvent]:
+        async for event in orchestrate_stream(
+            executor_adapter.stream(executor_request),
+            advisor_adapter,
+            advisor_request_builder,
+            stream_timeout_seconds=settings.ingress.stream_timeout_seconds,
+            executor_provider=route.executor.provider,
+            executor_model=route.executor.model,
+            advisor_provider=route.advisor.provider,
+            advisor_model=route.advisor.model,
+            ledger=ledger,
+            session_id=request.session_id,
+            request_message_count=len(request.transcript.messages),
+            request_id=request.request_id,
+        ):
+            yield _gateway_stream_event(event)
+
+    return gateway_events()
 
 
 async def complete(

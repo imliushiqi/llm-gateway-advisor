@@ -11,21 +11,17 @@ from fastapi.datastructures import Headers
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from llm_gateway_advisor.adapters.base import AdapterMessageRequest, AdapterStreamEvent
-from llm_gateway_advisor.adapters.registry import AdapterRegistryError, registry_from_adapters
+from llm_gateway_advisor.services.gateway import GatewayRequest, GatewayResponse, GatewayStreamEvent, complete, stream
 from llm_gateway_advisor.ingress.errors import (
     AUTHENTICATION_ERROR,
     GatewayError,
     INVALID_REQUEST_ERROR,
-    PROVIDER_UNAVAILABLE,
-    ROUTE_NOT_FOUND,
+    PROVIDER_CONTRACT_ERROR,
     UNSUPPORTED_FEATURE,
 )
 from llm_gateway_advisor.ledger.session import LedgerContext, metadata_identity_from_body
 from llm_gateway_advisor.observability.logging import get_logger, log_event
-from llm_gateway_advisor.services.gateway import GatewayRequest, GatewayResponse, complete
 from llm_gateway_advisor.services.messages import _message_param_to_mapping, _system_to_provider_value
-from llm_gateway_advisor.services.streaming import AdvisorToolBlock, orchestrate_stream
 from llm_gateway_advisor.transcript.conversion import build_transcript_from_messages
 
 
@@ -111,24 +107,6 @@ class MessagesResponse(BaseModel):
     usage: TokenUsage
 
 
-def _advisor_tool_definition() -> dict[str, Any]:
-    return {
-        "type": "custom",
-        "name": "advisor",
-        "description": "Consult the advisor model for strategic guidance",
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "question": {
-                    "type": "string",
-                    "description": "The question or decision point to consult about",
-                }
-            },
-            "required": ["question"],
-        },
-    }
-
-
 def _render_sse(event: ServerSentEvent) -> str:
     lines = []
     if event.event is not None:
@@ -142,8 +120,8 @@ def _render_sse(event: ServerSentEvent) -> str:
     return "\n".join(lines) + "\n\n"
 
 
-def _stream_event_payload(event: AdapterStreamEvent) -> dict[str, Any]:
-    payload: dict[str, Any] = {"type": event.event_type}
+def _stream_event_payload(event: GatewayStreamEvent) -> dict[str, Any]:
+    payload: dict[str, Any] = {"type": event.kind}
     if event.message_id is not None:
         payload["message_id"] = event.message_id
     if event.block_index is not None:
@@ -288,14 +266,19 @@ async def create_message(
         log_event(logger, "request.start", request_id=request_id, route_alias=body.model)
         if body.stream:
             response = await _create_streaming_response(
-                request_id,
-                body,
+                _gateway_request_from_messages(
+                    request_id,
+                    body,
+                    ledger_context,
+                    forwarded_headers=forwarded_headers_from_allowlist(
+                        request.headers,
+                        settings.ingress.auth_header_allowlist,
+                    ),
+                ),
                 settings,
                 adapters,
-                adapter_registry,
-                request,
-                ledger_context,
-                forwarded_headers=forwarded_headers_from_allowlist(request.headers, settings.ingress.auth_header_allowlist),
+                adapter_registry=adapter_registry,
+                ledger=request.app.state.ledger,
             )
             log_event(logger, "request.end", request_id=request_id, route_alias=body.model, status_code=200)
             return response
@@ -324,95 +307,24 @@ async def create_message(
         raise
 
 
-def _registry_error(exc: AdapterRegistryError, request_id: str, provider_name: str) -> GatewayError:
-    error_type = PROVIDER_UNAVAILABLE if exc.status_code >= 500 else UNSUPPORTED_FEATURE
-    return GatewayError(
-        error_type=error_type,
-        message=exc.message,
-        status_code=exc.status_code,
-        request_id=request_id,
-        provider_name=provider_name,
-    )
-
-
 async def _create_streaming_response(
-    request_id: str,
-    body: MessagesRequest,
+    gateway_request: GatewayRequest,
     settings: Any,
     adapters: dict[str, Any],
-    adapter_registry: Any,
-    request: Request,
-    ledger_context: LedgerContext,
     *,
-    forwarded_headers: dict[str, str],
+    adapter_registry: Any,
+    ledger: Any,
 ) -> EventSourceResponse:
-    try:
-        route = settings.resolve_route(body.model)
-    except KeyError as exc:
-        raise GatewayError(
-            error_type=ROUTE_NOT_FOUND,
-            message="Unknown model alias.",
-            status_code=400,
-            request_id=request_id,
-        ) from exc
-
-    registry = adapter_registry or registry_from_adapters(adapters)
-
-    try:
-        executor_adapter = await registry.require_capability(route.executor.provider, settings, "supports_streaming_messages")
-    except AdapterRegistryError as exc:
-        raise _registry_error(exc, request_id, route.executor.provider) from exc
-    try:
-        advisor_adapter = await registry.require_capability(route.advisor.provider, settings, "supports_non_streaming_messages")
-        advisor_capabilities = await advisor_adapter.capabilities()
-        if advisor_capabilities.supports_tool_use_blocks is not True:
-            raise AdapterRegistryError("Tool use blocks are not supported by this adapter.", status_code=400)
-    except AdapterRegistryError as exc:
-        raise _registry_error(exc, request_id, route.advisor.provider) from exc
+    gateway_events = await stream(
+        gateway_request,
+        settings,
+        adapters,
+        adapter_registry=adapter_registry,
+        ledger=ledger,
+    )
 
     async def sse_event_generator() -> Any:
-        executor_request = AdapterMessageRequest(
-            request_id=request_id,
-            client_model_alias=body.model,
-            provider_model=route.executor.model,
-            messages=[_message_param_to_mapping(message) for message in body.messages],
-            system=_system_to_provider_value(body.system),
-            max_tokens=body.max_tokens,
-            stream=True,
-            temperature=body.temperature,
-            stop_sequences=body.stop_sequences,
-            forwarded_headers=forwarded_headers,
-            metadata={"tools": [_advisor_tool_definition()]},
-        )
-
-        def advisor_request_builder(invocation: AdvisorToolBlock) -> AdapterMessageRequest:
-            input_value = invocation.complete_input
-            question = input_value.get("question") if isinstance(input_value, dict) else None
-            return AdapterMessageRequest(
-                request_id=request_id,
-                client_model_alias=body.model,
-                provider_model=route.advisor.model,
-                messages=[{"role": "user", "content": str(question or input_value)}],
-                system="Give concise strategic advice for the coding agent. Focus on tradeoffs and next actions.",
-                max_tokens=body.max_tokens,
-                stream=False,
-                forwarded_headers=forwarded_headers,
-            )
-
-        async for event in orchestrate_stream(
-            executor_adapter.stream(executor_request),
-            advisor_adapter,
-            advisor_request_builder,
-            stream_timeout_seconds=settings.ingress.stream_timeout_seconds,
-            executor_provider=route.executor.provider,
-            executor_model=route.executor.model,
-            advisor_provider=route.advisor.provider,
-            advisor_model=route.advisor.model,
-            ledger=request.app.state.ledger,
-            session_id=ledger_context.gateway_session_id,
-            request_message_count=len(body.messages),
-            request_id=request_id,
-        ):
-            yield _render_sse(ServerSentEvent(event=event.event_type, data=_stream_event_payload(event)))
+        async for event in gateway_events:
+            yield _render_sse(ServerSentEvent(event=event.kind, data=_stream_event_payload(event)))
 
     return EventSourceResponse(sse_event_generator())

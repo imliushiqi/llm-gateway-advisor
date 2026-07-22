@@ -22,8 +22,8 @@ Requirements for the v2.0 milestone. Each maps to roadmap phases.
 
 ### Persistent Ledger (PERS)
 
-- [ ] **PERS-01**: Session ledger 通过 async `SessionStore` 可插拔接口访问，提供 `MemorySessionStore`（保持 v1 行为语义）与默认 `SQLiteSessionStore` 两个 backend。
-- [ ] **PERS-02**: Gateway 重启后，同一 session identity 的 usage/预算累计与 session 记录可从 SQLite 恢复（restart/reopen 语义有 fixture 验证）。
+- [x] **PERS-01**: Session ledger 通过 async `SessionStore` 可插拔接口访问，提供 `MemorySessionStore`（保持 v1 行为语义）与默认 `SQLiteSessionStore` 两个 backend。
+- [x] **PERS-02**: Gateway 重启后，同一 session identity 的 usage/预算累计与 session 记录可从 SQLite 恢复（restart/reopen 语义有 fixture 验证）。
 - [x] **PERS-03**: 持久化内容仅含 redaction 后的 canonical 记录（不落盘 raw headers/secrets），schema 带显式版本与迁移策略。
 - [x] **PERS-04**: Operator 可通过 CLI 检视本地 ledger（session 列表 / 单 session usage 汇总），输出经过 redaction。
 

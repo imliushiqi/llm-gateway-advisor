@@ -78,6 +78,7 @@ v2.0 从已交付的 Anthropic + Claude Code 窄路径扩展为可日常运行�
 **Plans**: 4 plans
 
 Plans:
+
 - [x] 06-01-PLAN.md — Define the async SessionStore port and v1-compatible memory backend.
 - [x] 06-02-PLAN.md — Implement approved SQLite durability, migration, recovery, and raw-row redaction tests.
 - [x] 06-03-PLAN.md — Wire config-owned SQLite and lifespan-owned async ledger into ingress and gateway finalizers.

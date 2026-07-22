@@ -117,6 +117,9 @@ def test_streaming_malformed_advisor_json_injects_terminal_error_tool_result() -
     assert result_start.delta["is_error"] is True
     assert result_stop.tool_use_id == "toolu_malformed"
     assert events[-1].event_type == "message_stop"
+
+
+def test_streaming_stalled_executor_times_out_without_events() -> None:
     async def stalled_executor_stream():
         await asyncio.sleep(10)
         yield AdapterStreamEvent(event_type="message_stop")

@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: milestone
-status: executing
-stopped_at: Completed 09-04-PLAN.md
-last_updated: "2026-07-23T07:10:00+08:00"
-last_activity: 2026-07-23 -- Completed 09-04 OpenAI Chat Completions budget terminal ingress
+status: planning
+stopped_at: Phase 09 verified and complete; ready to plan Phase 10
+last_updated: "2026-07-23T07:35:00+08:00"
+last_activity: 2026-07-23 -- Phase 09 verification passed (5/5; 264 tests)
 progress:
   total_phases: 7
   completed_phases: 5
   total_plans: 17
-  completed_plans: 15
-  percent: 64
+  completed_plans: 17
+  percent: 71
 ---
 
 # STATE
@@ -21,14 +21,14 @@ progress:
 See: `.planning/PROJECT.md` (updated 2026-07-23)
 
 **Core value:** 让 Coding Agent 在不绑定单一 provider 的前提下获得跨 provider 的 advisor 编排能力。
-**Current focus:** Phase 09 — OpenAI Chat Completions Ingress
+**Current focus:** Phase 10 — Advisor Schema Modes
 
 ## Current Position
 
-Phase: 09 (OpenAI Chat Completions Ingress) — COMPLETE
-Plan: 4 of 4
+Phase: 10
+Plan: Not started
 Status: Phase 09 complete — ready to plan Phase 10
-Last activity: 2026-07-23 -- Completed 09-04 OpenAI Chat Completions budget terminal ingress
+Last activity: 2026-07-23 -- Phase 09 verification passed (5/5; 264 tests)
 
 Progress: [██████████] 100%
 
@@ -49,7 +49,7 @@ Progress: [██████████] 100%
 | 6 | 4 | - | - |
 | 7 | 3 | - | - |
 | 8 | 3 | - | - |
-| 9 | 4 | 55 min | 13.8 min |
+| 9 | 4 | - | - |
 
 **Recent Trend:**
 
@@ -105,5 +105,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-07-23
-Stopped at: Completed 09-04-PLAN.md
+Stopped at: Phase 09 verified and complete; ready to plan Phase 10
 Resume file: None

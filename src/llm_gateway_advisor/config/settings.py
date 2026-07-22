@@ -111,12 +111,46 @@ class Settings(BaseSettings):
             adapter_type=adapter_type if isinstance(adapter_type, str) else provider_name,
         )
 
+    def resolved_provider_config(self, provider_name: str) -> dict[str, Any]:
+        """Return a provider configuration derived from a selected static preset."""
+
+        config = dict(self.providers.get(provider_name, {}))
+        preset_id = config.get("preset")
+        if not isinstance(preset_id, str):
+            return config
+
+        from llm_gateway_advisor.config.presets import get_preset
+
+        preset = get_preset(preset_id)
+        config.update(
+            base_url=preset.base_url,
+            api_key_env=preset.api_key_env,
+            supports_streaming_messages=preset.capabilities.text_streaming,
+            supports_tool_use_blocks=preset.capabilities.tool_streaming,
+            supports_usage_metadata=preset.capabilities.streaming_usage,
+        )
+        return config
+
     def resolve_route(self, client_model_alias: str) -> RouteConfig:
         """Resolve an opaque client model alias to configured provider internals."""
 
         if client_model_alias not in self.routes:
             raise KeyError(f"unknown route alias: {client_model_alias}")
-        return self.routes[client_model_alias]
+        route = self.routes[client_model_alias]
+        return RouteConfig(
+            executor=self._resolve_endpoint(route.executor),
+            advisor=self._resolve_endpoint(route.advisor),
+        )
+
+    def _resolve_endpoint(self, endpoint: ProviderEndpoint) -> ProviderEndpoint:
+        config = self.providers.get(endpoint.provider, {})
+        preset_id = config.get("preset")
+        if not isinstance(preset_id, str):
+            return endpoint
+
+        from llm_gateway_advisor.config.presets import get_preset
+
+        return ProviderEndpoint(provider=endpoint.provider, model=get_preset(preset_id).resolve_model(endpoint.model))
 
 
 def _load_yaml_mapping(path: Path) -> dict[str, Any]:

@@ -49,7 +49,7 @@ class AdapterRegistry:
         factory = self._factories.get(gate.adapter_type)
         if factory is None:
             raise AdapterRegistryError(DISABLED_MESSAGE)
-        config = settings.providers.get(provider_name, {})
+        config = settings.resolved_provider_config(provider_name)
         adapter = factory(config)
         self._instances[provider_name] = adapter
         return adapter

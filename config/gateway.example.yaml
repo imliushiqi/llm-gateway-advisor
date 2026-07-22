@@ -6,6 +6,13 @@ ingress:
     - anthropic-beta
 
 routes:
+  deepseek-chat-with-claude-advisor:
+    executor:
+      provider: provider2
+      model: chat
+    advisor:
+      provider: provider3
+      model: claude-opus-4-8
   glm51-with-gpt55-advisor:
     executor:
       provider: provider1
@@ -30,8 +37,7 @@ providers:
   provider2:
     enabled: true
     adapter: openai_compatible
-    api_key_env: OPENAI_COMPATIBLE_API_KEY
-    base_url: https://api.openai.com/v1
+    preset: deepseek@v1
   provider3:
     enabled: true
     adapter: anthropic

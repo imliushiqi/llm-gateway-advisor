@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import os
 import re
+import socket
 from urllib.parse import parse_qsl, urlsplit, urlunsplit
 
+from llm_gateway_advisor.config.presets import get_preset
 from llm_gateway_advisor.config.settings import ALIAS_PATTERN, RouteConfig, Settings
 from llm_gateway_advisor.observability.logging import REDACTED, redact_value
 
@@ -70,6 +73,7 @@ def _validate_header_allowlist(settings: Settings, errors: list[str]) -> None:
 
 def _validate_providers(settings: Settings, errors: list[str]) -> None:
     for provider_name, provider_config in settings.providers.items():
+        _validate_preset_provider(provider_name, provider_config, errors)
         gate = settings.provider_gate(provider_name)
         if gate.adapter_type not in SUPPORTED_ADAPTERS:
             errors.append(
@@ -79,6 +83,33 @@ def _validate_providers(settings: Settings, errors: list[str]) -> None:
         base_url = provider_config.get("base_url")
         if base_url is not None and (not _valid_base_url(base_url) or _base_url_contains_sensitive_query(base_url)):
             errors.append(f"provider '{provider_name}' has invalid base_url '{_safe_base_url(base_url)}'")
+
+
+def _validate_preset_provider(provider_name: str, provider_config: dict[str, object], errors: list[str]) -> None:
+    preset_id = provider_config.get("preset")
+    if preset_id is None:
+        return
+    if not isinstance(preset_id, str):
+        errors.append(f"provider '{provider_name}' has malformed preset reference '{_safe(preset_id)}'")
+        return
+
+    try:
+        preset = get_preset(preset_id)
+    except ValueError:
+        errors.append(f"provider '{provider_name}' references unknown preset '{_safe(preset_id)}'")
+        return
+
+    if provider_config.get("adapter") not in {None, "openai_compatible"}:
+        errors.append(f"provider '{provider_name}' preset '{preset.identifier}' requires adapter 'openai_compatible'")
+    for key, expected in (("base_url", preset.base_url), ("api_key_env", preset.api_key_env)):
+        value = provider_config.get(key)
+        if value is not None and value != expected:
+            safe_value = _safe_base_url(value) if key == "base_url" else _safe(value)
+            errors.append(
+                f"provider '{provider_name}' preset '{preset.identifier}' {key} must match the catalog value; got '{safe_value}'"
+            )
+    if not _valid_env_name(preset.api_key_env):
+        errors.append(f"provider '{provider_name}' preset '{preset.identifier}' has invalid api_key_env")
 
 
 def _validate_routes(settings: Settings, errors: list[str]) -> None:
@@ -100,6 +131,21 @@ def _validate_route_endpoint(settings: Settings, errors: list[str], alias: str, 
         errors.append(f"route '{alias}' {role_name} references disabled provider '{endpoint.provider}'")
     if not endpoint.model:
         errors.append(f"route '{alias}' {role_name} must declare a provider model")
+        return
+
+    preset_id = settings.providers[endpoint.provider].get("preset")
+    if isinstance(preset_id, str):
+        try:
+            preset = get_preset(preset_id)
+            preset.resolve_model(endpoint.model)
+        except ValueError:
+            errors.append(
+                f"route '{alias}' {role_name} model alias '{_safe(endpoint.model)}' is not supported by preset '{_safe(preset_id)}'"
+            )
+
+
+def _valid_env_name(name: str) -> bool:
+    return re.fullmatch(r"[A-Z_][A-Z0-9_]*", name) is not None
 
 
 def _valid_base_url(base_url: object) -> bool:

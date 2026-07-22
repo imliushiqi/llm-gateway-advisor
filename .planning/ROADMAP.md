@@ -154,7 +154,7 @@ v2.0 从已交付的 Anthropic + Claude Code 窄路径扩展为可日常运行�
 
 ## Requirement Coverage
 
-All 24 v2.0 requirements are assigned exactly once. See `.planning/REQUIREMENTS.md` for the authoritative traceability table.
+All 25 v2.0 requirements are assigned exactly once. See `.planning/REQUIREMENTS.md` for the authoritative traceability table.
 
 ## Non-commitments
 

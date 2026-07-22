@@ -128,6 +128,8 @@ class Settings(BaseSettings):
             supports_streaming_messages=preset.capabilities.text_streaming,
             supports_tool_use_blocks=preset.capabilities.tool_streaming,
             supports_usage_metadata=preset.capabilities.streaming_usage,
+            supports_streaming_tool_use=preset.capabilities.tool_streaming,
+            supports_streaming_usage=preset.capabilities.streaming_usage,
         )
         return config
 

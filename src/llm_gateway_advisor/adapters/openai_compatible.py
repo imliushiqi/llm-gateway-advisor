@@ -28,6 +28,8 @@ class _OpenAICompatibleConfig:
     supports_streaming_messages: bool = True
     supports_tool_use_blocks: bool = True
     supports_usage_metadata: bool = True
+    supports_streaming_tool_use: bool = True
+    supports_streaming_usage: bool = True
 
     @classmethod
     def from_mapping(cls, config: Mapping[str, Any]) -> "_OpenAICompatibleConfig":
@@ -37,6 +39,8 @@ class _OpenAICompatibleConfig:
             supports_streaming_messages=_bool_or_default(config.get("supports_streaming_messages"), True),
             supports_tool_use_blocks=_bool_or_default(config.get("supports_tool_use_blocks"), True),
             supports_usage_metadata=_bool_or_default(config.get("supports_usage_metadata"), True),
+            supports_streaming_tool_use=_bool_or_default(config.get("supports_streaming_tool_use"), True),
+            supports_streaming_usage=_bool_or_default(config.get("supports_streaming_usage"), True),
         )
 
 
@@ -78,6 +82,8 @@ class OpenAICompatibleAdapter:
             supports_usage_metadata=self._config.supports_usage_metadata,
             supports_error_normalization=True,
             provider_family="openai_compatible",
+            supports_streaming_tool_use=self._config.supports_streaming_tool_use,
+            supports_streaming_usage=self._config.supports_streaming_usage,
         )
 
     async def complete(self, request: AdapterMessageRequest) -> AdapterMessageResponse:

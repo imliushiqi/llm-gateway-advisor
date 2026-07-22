@@ -69,6 +69,8 @@ class AdapterCapabilities:
     supports_usage_metadata: bool
     supports_error_normalization: bool
     provider_family: str
+    supports_streaming_tool_use: bool = True
+    supports_streaming_usage: bool = True
 
 
 @dataclass(frozen=True, slots=True)

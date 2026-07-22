@@ -49,6 +49,8 @@ class AdapterRegistry:
         factory = self._factories.get(gate.adapter_type)
         if factory is None:
             raise AdapterRegistryError(DISABLED_MESSAGE)
+        if provider_name in self._instances:
+            return self._instances[provider_name]
         config = settings.resolved_provider_config(provider_name)
         adapter = factory(config)
         self._instances[provider_name] = adapter
@@ -60,6 +62,9 @@ class AdapterRegistry:
         settings: Settings,
         capability_name: str,
     ) -> ProviderAdapter:
+        config = settings.resolved_provider_config(provider_name)
+        if config.get(capability_name) is False:
+            raise AdapterRegistryError(_unsupported_capability_message(capability_name), status_code=400)
         adapter = self.build(provider_name, settings)
         capabilities = adapter.capabilities()
         if hasattr(capabilities, "__await__"):
@@ -76,6 +81,10 @@ def _unsupported_capability_message(capability_name: str) -> str:
         return "Non-streaming messages are not supported by this adapter."
     if capability_name == "supports_tool_use_blocks":
         return "Tool use blocks are not supported by this adapter."
+    if capability_name == "supports_streaming_tool_use":
+        return "Streaming tool use is not supported by this adapter."
+    if capability_name == "supports_streaming_usage":
+        return "Streaming usage is not supported by this adapter."
     if capability_name == "supports_usage_metadata":
         return "Usage metadata is not supported by this adapter."
     if capability_name == "supports_error_normalization":

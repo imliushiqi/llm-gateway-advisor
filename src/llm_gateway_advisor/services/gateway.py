@@ -258,6 +258,14 @@ async def stream(
         adapter_registry=adapter_registry,
         request_id=request.request_id,
     )
+    await _adapter_for_streaming(
+        provider_name=route.executor.provider,
+        capability_name="supports_streaming_tool_use",
+        settings=settings,
+        adapters=adapters,
+        adapter_registry=adapter_registry,
+        request_id=request.request_id,
+    )
     advisor_adapter = await _adapter_for_streaming(
         provider_name=route.advisor.provider,
         capability_name="supports_non_streaming_messages",

@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 06-02-PLAN.md
-last_updated: "2026-07-23T20:57:00Z"
-last_activity: 2026-07-23 -- Phase 06 plan 02 completed
+stopped_at: Completed 06-03-PLAN.md
+last_updated: "2026-07-23T21:20:00Z"
+last_activity: 2026-07-23 -- Phase 06 plan 03 completed
 progress:
   total_phases: 7
   completed_phases: 1
@@ -26,9 +26,9 @@ See: `.planning/PROJECT.md` (updated 2026-07-23)
 ## Current Position
 
 Phase: 06 (Durable Session Ledger) — EXECUTING
-Plan: 3 of 4
-Status: Ready for 06-03
-Last activity: 2026-07-23 -- Phase 06 plan 02 completed
+Plan: 4 of 4
+Status: Ready for 06-04
+Last activity: 2026-07-23 -- Phase 06 plan 03 completed
 
 Progress: [██████████] 100%
 
@@ -36,17 +36,17 @@ Progress: [██████████] 100%
 
 **Velocity:**
 
-- Total v2.0 plans completed: 5
-- Average duration: 16.6 min
-- Total execution time: 83 min
+- Total v2.0 plans completed: 6
+- Average duration: 17.5 min
+- Total execution time: 105 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| P5–P11 | 5 | 83 min | 16.6 min |
+| P5–P11 | 6 | 105 min | 17.5 min |
 | 5 | 3 | - | - |
-| 6 | 2 | 28 min | 14 min |
+| 6 | 3 | 50 min | 16.7 min |
 
 **Recent Trend:**
 
@@ -64,6 +64,7 @@ Progress: [██████████] 100%
 - P6 safe records: omit raw secret/payload-bearing fields and redact remaining nested values before storage.
 - P6 SQLite: append-only safe finalized turns are the durable source of truth; aggregate observed usage with SQL.
 - P6 migrations: reject unsupported future schema versions before mutation; never downgrade or overwrite.
+- P6 runtime store: FastAPI lifespan exclusively owns a config-selected SessionStore; SQLite defaults to a user-data path, errors fail startup, and memory remains explicit.
 - P8 before P9 acceptance: OpenAI-compatible adapter must normalize tool-call streams and presets must fail closed before OpenAI advisor claims.
 - P10 follows both tool surfaces; `AdvisorSchemaPolicy` must not fork orchestration.
 - P11 closes with installable CLI and OpenCode acceptance; Codex remains deferred pending a Responses-wire spike.
@@ -89,5 +90,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-07-23
-Stopped at: Completed 06-02-PLAN.md
+Stopped at: Completed 06-03-PLAN.md
 Resume file: None

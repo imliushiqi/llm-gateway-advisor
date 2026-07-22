@@ -45,12 +45,6 @@ class AdapterGateConfig(BaseModel):
     adapter_type: str
 
 
-class FixtureConfig(BaseModel):
-    """Fixture replay toggle for local deterministic validation."""
-
-    enabled: bool = False
-
-
 class ObservabilityConfig(BaseModel):
     """Observability defaults that avoid secret disclosure."""
 
@@ -73,7 +67,6 @@ class Settings(BaseSettings):
     ingress: IngressConfig = Field(default_factory=IngressConfig)
     routes: dict[str, RouteConfig] = Field(default_factory=dict)
     providers: dict[str, dict[str, Any]] = Field(default_factory=dict)
-    fixtures: FixtureConfig = Field(default_factory=FixtureConfig)
     observability: ObservabilityConfig = Field(default_factory=ObservabilityConfig)
     ledger: LedgerConfig = Field(default_factory=LedgerConfig)
     gateway_token: str | None = Field(default=None, validation_alias="LLM_GATEWAY_TOKEN")

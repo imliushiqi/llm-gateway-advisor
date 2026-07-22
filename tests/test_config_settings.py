@@ -60,7 +60,6 @@ def test_load_settings_reads_example_config_and_environment_token(monkeypatch):
     assert route.advisor.model == "claude-opus-4-8"
     assert settings.ingress.path == "/v1/messages"
     assert "authorization" in settings.ingress.auth_header_allowlist
-    assert settings.fixtures.enabled is False
     assert settings.observability.redact_secrets is True
 
 

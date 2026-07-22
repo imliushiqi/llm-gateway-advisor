@@ -38,9 +38,6 @@ providers:
     api_key_env: ANTHROPIC_API_KEY
     base_url: https://api.anthropic.com
 
-fixtures:
-  enabled: false
-
 observability:
   redact_secrets: true
   usage_metadata_mode: provider-reported

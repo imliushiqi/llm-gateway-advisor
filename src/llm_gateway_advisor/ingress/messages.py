@@ -23,12 +23,10 @@ from llm_gateway_advisor.ingress.errors import (
 )
 from llm_gateway_advisor.ledger.session import LedgerContext, metadata_identity_from_body
 from llm_gateway_advisor.observability.logging import get_logger, log_event
-from llm_gateway_advisor.services.messages import (
-    _message_param_to_mapping,
-    _system_to_provider_value,
-    handle_messages_create,
-)
+from llm_gateway_advisor.services.gateway import GatewayRequest, GatewayResponse, complete
+from llm_gateway_advisor.services.messages import _message_param_to_mapping, _system_to_provider_value
 from llm_gateway_advisor.services.streaming import AdvisorToolBlock, orchestrate_stream
+from llm_gateway_advisor.transcript.conversion import build_transcript_from_messages
 
 
 class TextBlock(BaseModel):
@@ -201,6 +199,54 @@ def _ledger_context(raw_body: dict[str, Any], request: Request) -> LedgerContext
     return ledger.context_for_request(identity, inbound_headers=request.headers)
 
 
+def _gateway_request_from_messages(
+    request_id: str,
+    body: MessagesRequest,
+    ledger_context: LedgerContext,
+    *,
+    forwarded_headers: dict[str, str],
+) -> GatewayRequest:
+    messages = [_message_param_to_mapping(message) for message in body.messages]
+    return GatewayRequest(
+        request_id=request_id,
+        client_model_alias=body.model,
+        transcript=build_transcript_from_messages(messages, request_id=request_id),
+        system=_system_to_provider_value(body.system),
+        max_tokens=body.max_tokens,
+        stream=body.stream,
+        temperature=body.temperature,
+        stop_sequences=body.stop_sequences,
+        forwarded_headers=forwarded_headers,
+        session_id=ledger_context.gateway_session_id,
+    )
+
+
+def _render_messages_response(response: GatewayResponse, model: str, request_id: str) -> MessagesResponse:
+    content = [
+        TextBlock(type="text", text=block.text)
+        for block in response.content_blocks
+        if block.type == "text" and block.text
+    ]
+    if not content:
+        raise GatewayError(
+            error_type=PROVIDER_CONTRACT_ERROR,
+            message="Provider response did not match the expected contract.",
+            status_code=502,
+            request_id=request_id,
+        )
+    return MessagesResponse(
+        id=response.message_id,
+        model=model,
+        content=content,
+        stop_reason=response.stop_reason,
+        stop_sequence=response.stop_sequence,
+        usage=TokenUsage(
+            input_tokens=response.usage.input_tokens or 0,
+            output_tokens=response.usage.output_tokens or 0,
+        ),
+    )
+
+
 async def create_message(
     raw_body: dict[str, Any],
     request: Request,
@@ -253,16 +299,22 @@ async def create_message(
             )
             log_event(logger, "request.end", request_id=request_id, route_alias=body.model, status_code=200)
             return response
-        response = await handle_messages_create(
-            request_id,
-            body,
+        response = await complete(
+            _gateway_request_from_messages(
+                request_id,
+                body,
+                ledger_context,
+                forwarded_headers=forwarded_headers_from_allowlist(
+                    request.headers,
+                    settings.ingress.auth_header_allowlist,
+                ),
+            ),
             settings,
             adapters,
             adapter_registry=adapter_registry,
             ledger=request.app.state.ledger,
-            session_id=ledger_context.gateway_session_id,
-            forwarded_headers=forwarded_headers_from_allowlist(request.headers, settings.ingress.auth_header_allowlist),
         )
+        response = _render_messages_response(response, body.model, request_id)
         log_event(logger, "request.end", request_id=request_id, route_alias=body.model, status_code=200)
         return response
     except GatewayError as exc:

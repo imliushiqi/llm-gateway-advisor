@@ -7,8 +7,15 @@ from llm_gateway_advisor.adapters.anthropic import AnthropicAdapter
 from llm_gateway_advisor.adapters.openai_compatible import OpenAICompatibleAdapter
 from llm_gateway_advisor.adapters.registry import AdapterRegistry
 from llm_gateway_advisor.config.settings import ProviderEndpoint, RouteConfig, Settings
-from llm_gateway_advisor.ingress.messages import MessageParam, MessagesRequest
-from llm_gateway_advisor.services.gateway import GatewayRequest, complete
+from llm_gateway_advisor.adapters.base import AdapterContentBlock, AdapterUsage
+from llm_gateway_advisor.ingress.messages import (
+    MessageParam,
+    MessagesRequest,
+    _gateway_request_from_messages,
+    _render_messages_response,
+)
+from llm_gateway_advisor.ledger.session import LedgerContext
+from llm_gateway_advisor.services.gateway import GatewayRequest, GatewayResponse, complete
 from llm_gateway_advisor.transcript.conversion import build_transcript_from_messages
 
 
@@ -89,6 +96,60 @@ def _gateway_request(request_id: str, body: MessagesRequest) -> GatewayRequest:
         temperature=body.temperature,
         stop_sequences=body.stop_sequences,
     )
+
+
+def test_messages_request_translates_to_protocol_neutral_gateway_request() -> None:
+    body = MessagesRequest(
+        model="gateway-alias",
+        messages=[MessageParam(role="user", content="hello")],
+        max_tokens=64,
+        system="system prompt",
+        temperature=0.2,
+        stop_sequences=["STOP"],
+    )
+
+    request = _gateway_request_from_messages(
+        "req_translate",
+        body,
+        LedgerContext(),
+        forwarded_headers={"anthropic-version": "2023-06-01"},
+    )
+
+    assert request.request_id == "req_translate"
+    assert request.client_model_alias == "gateway-alias"
+    assert request.transcript.correlation_ids["request_id"].value == "req_translate"
+    assert request.system == "system prompt"
+    assert request.forwarded_headers == {"anthropic-version": "2023-06-01"}
+    assert request.session_id is None
+
+
+def test_messages_renderer_preserves_wire_shape_and_zero_defaults() -> None:
+    rendered = _render_messages_response(
+        GatewayResponse(
+            message_id="msg_rendered",
+            role="assistant",
+            content_blocks=[
+                AdapterContentBlock(type="tool_use", data={"name": "advisor"}),
+                AdapterContentBlock(type="text", text="rendered response"),
+            ],
+            stop_reason="end_turn",
+            stop_sequence=None,
+            usage=AdapterUsage(),
+        ),
+        "gateway-alias",
+        "req_render",
+    )
+
+    assert rendered.model_dump() == {
+        "id": "msg_rendered",
+        "type": "message",
+        "role": "assistant",
+        "model": "gateway-alias",
+        "content": [{"type": "text", "text": "rendered response"}],
+        "stop_reason": "end_turn",
+        "stop_sequence": None,
+        "usage": {"input_tokens": 0, "output_tokens": 0},
+    }
 
 
 @pytest.mark.asyncio

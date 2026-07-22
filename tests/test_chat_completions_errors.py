@@ -1,11 +1,19 @@
 from __future__ import annotations
 
 import json
+from collections.abc import AsyncIterator
 from pathlib import Path
+from typing import Any
 
 from fastapi.testclient import TestClient
 
-from llm_gateway_advisor.adapters.base import AdapterCapabilities, AdapterContentBlock, AdapterMessageResponse, AdapterUsage
+from llm_gateway_advisor.adapters.base import (
+    AdapterCapabilities,
+    AdapterContentBlock,
+    AdapterMessageResponse,
+    AdapterStreamEvent,
+    AdapterUsage,
+)
 from llm_gateway_advisor.app import create_app
 from llm_gateway_advisor.config.settings import BudgetConfig, ProviderEndpoint, RouteConfig, Settings
 from llm_gateway_advisor.ledger.memory import MemorySessionStore
@@ -33,6 +41,47 @@ class CountingAdapter:
             stop_sequence=None,
             usage=AdapterUsage(),
         )
+
+
+class BudgetStreamingAdapter(CountingAdapter):
+    def __init__(self) -> None:
+        super().__init__()
+        self.stream_calls = 0
+        self.closed = False
+
+    def stream(self, request: Any) -> AsyncIterator[AdapterStreamEvent]:
+        del request
+        self.stream_calls += 1
+
+        async def events() -> AsyncIterator[AdapterStreamEvent]:
+            try:
+                yield AdapterStreamEvent(event_type="message_start", message_id="chatcmpl_budget_001")
+                yield AdapterStreamEvent(event_type="content_block_start", block_index=0, block_type="text")
+                yield AdapterStreamEvent(
+                    event_type="content_block_delta",
+                    block_index=0,
+                    delta={"text": "partial output"},
+                )
+                yield AdapterStreamEvent(
+                    event_type="content_block_delta",
+                    block_index=0,
+                    delta={"text": "over budget"},
+                    usage=AdapterUsage(total_tokens=9),
+                )
+                yield AdapterStreamEvent(event_type="message_stop", message_id="chatcmpl_budget_001", stop_reason="end_turn")
+            finally:
+                self.closed = True
+
+        return events()
+
+
+def _parse_openai_sse(body: str) -> list[dict[str, Any] | str]:
+    frames: list[dict[str, Any] | str] = []
+    for frame in body.strip().split("\n\n"):
+        data = "\n".join(line.removeprefix("data: ") for line in frame.splitlines() if line.startswith("data: "))
+        if data:
+            frames.append(data if data == "[DONE]" else json.loads(data))
+    return frames
 
 
 def _fixture(name: str) -> dict:
@@ -104,3 +153,32 @@ def test_chat_completions_budget_preflight_matches_openai_fixture_without_dispat
     assert response.status_code == fixture["expected_output"]["status"]
     assert response.json() == fixture["expected_output"]["body"]
     assert adapter.complete_calls == 0
+
+
+def test_chat_completions_stream_budget_cutoff_emits_one_terminal_error_without_success_sentinel() -> None:
+    fixture = _fixture("stream.budget-terminal.json")
+    executor = BudgetStreamingAdapter()
+    client = _client(
+        executor,
+        budget=BudgetConfig(enforcement_enabled=True, max_session_tokens=8),
+    )
+    client.app.state.adapters["fake"] = executor
+
+    with client.stream("POST", fixture["input"]["path"], json=fixture["input"]["body"]) as response:
+        assert response.status_code == 200
+        body = response.read().decode()
+    frames = _parse_openai_sse(body)
+
+    assert frames == fixture["expected_frames"]
+    assert body.count('"type":"budget_exceeded"') == 1
+    assert "data: [DONE]" not in body
+    assert '"choices":[]' not in body
+    assert '"finish_reason":"stop"' not in body
+    assert '"finish_reason":"length"' not in body
+    assert '"finish_reason":"tool_calls"' not in body
+    assert '"finish_reason":"content_filter"' not in body
+    assert "Anthropic" not in body
+    assert "GatewayError" not in body
+    assert executor.stream_calls == 1
+    assert executor.closed is True
+    assert executor.complete_calls == 0

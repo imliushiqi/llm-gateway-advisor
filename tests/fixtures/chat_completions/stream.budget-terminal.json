@@ -1,0 +1,37 @@
+{
+  "fixture_id": "chat_completion_stream_budget_terminal",
+  "input": {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "budget-model",
+      "messages": [{"role": "user", "content": "budget"}],
+      "stream": true,
+      "max_completion_tokens": 8,
+      "user_id": "budget-user"
+    }
+  },
+  "expected_frames": [
+    {
+      "id": "chatcmpl_budget_001",
+      "object": "chat.completion.chunk",
+      "created": 0,
+      "model": "budget-model",
+      "choices": [{"index": 0, "delta": {"role": "assistant", "content": "partial output"}, "finish_reason": null}],
+      "usage": null
+    },
+    {
+      "id": "chatcmpl_budget_001",
+      "object": "chat.completion.chunk",
+      "created": 0,
+      "model": "budget-model",
+      "choices": [{"index": 0, "delta": {}, "finish_reason": "error"}],
+      "usage": null,
+      "error": {
+        "message": "Session token budget exceeded.",
+        "type": "budget_exceeded",
+        "param": null,
+        "code": "budget_exceeded"
+      }
+    }
+  ]
+}

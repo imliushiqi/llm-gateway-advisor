@@ -65,8 +65,8 @@ class AdapterCapabilities:
 
     supports_non_streaming_messages: bool
     supports_streaming_messages: bool
-    supports_tool_use_blocks: bool | str
-    supports_usage_metadata: bool | str
+    supports_tool_use_blocks: bool
+    supports_usage_metadata: bool
     supports_error_normalization: bool
     provider_family: str
 

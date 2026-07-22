@@ -1,0 +1,19 @@
+{
+  "fixture_id": "chat_completion_text_non_stream",
+  "input": {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "glm51-with-gpt55-advisor",
+      "messages": [{"role": "user", "content": "Explain the gateway."}],
+      "max_completion_tokens": 64
+    }
+  },
+  "expected_output": {
+    "status": 200,
+    "body": {
+      "object": "chat.completion",
+      "choices": [{"index": 0, "message": {"role": "assistant", "content": "The gateway coordinates executor and advisor calls."}, "finish_reason": "stop"}],
+      "usage": {"prompt_tokens": 3, "completion_tokens": 5, "total_tokens": 8}
+    }
+  }
+}

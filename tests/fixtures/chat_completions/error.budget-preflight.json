@@ -1,0 +1,23 @@
+{
+  "fixture_id": "chat_completion_budget_preflight",
+  "input": {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "budget-model",
+      "messages": [{"role": "user", "content": "budget"}],
+      "max_completion_tokens": 8,
+      "metadata": {"user_id": "budget-user"}
+    }
+  },
+  "expected_output": {
+    "status": 429,
+    "body": {
+      "error": {
+        "message": "Session token budget exceeded.",
+        "type": "budget_exceeded",
+        "param": null,
+        "code": "budget_exceeded"
+      }
+    }
+  }
+}

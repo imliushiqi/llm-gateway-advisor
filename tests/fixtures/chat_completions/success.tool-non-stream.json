@@ -1,0 +1,30 @@
+{
+  "fixture_id": "chat_completion_tool_non_stream",
+  "input": {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "glm51-with-gpt55-advisor",
+      "messages": [{"role": "user", "content": "Use tools."}],
+      "max_tokens": 64
+    }
+  },
+  "expected_output": {
+    "status": 200,
+    "body": {
+      "object": "chat.completion",
+      "choices": [{
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {"id": "call_read", "type": "function", "function": {"name": "read_file", "arguments": "{\"path\":\"README.md\"}"}},
+            {"id": "call_search", "type": "function", "function": {"name": "search", "arguments": "{\"query\":\"gateway\"}"}}
+          ]
+        },
+        "finish_reason": "tool_calls"
+      }],
+      "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
+    }
+  }
+}

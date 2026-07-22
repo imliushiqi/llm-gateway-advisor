@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 09-02-PLAN.md
-last_updated: "2026-07-23T06:56:05+08:00"
-last_activity: 2026-07-23 -- Completed 09-02 strict OpenAI Chat Completions non-stream ingress
+stopped_at: Completed 09-03-PLAN.md
+last_updated: "2026-07-23T07:04:10+08:00"
+last_activity: 2026-07-23 -- Completed 09-03 OpenAI Chat Completions streaming ingress
 progress:
   total_phases: 7
   completed_phases: 4
@@ -26,9 +26,9 @@ See: `.planning/PROJECT.md` (updated 2026-07-23)
 ## Current Position
 
 Phase: 09 (OpenAI Chat Completions Ingress) — EXECUTING
-Plan: 3 of 4
-Status: Executing Phase 09 — 09-02 complete
-Last activity: 2026-07-23 -- Completed 09-02 strict OpenAI Chat Completions non-stream ingress
+Plan: 4 of 4
+Status: Executing Phase 09 — 09-03 complete
+Last activity: 2026-07-23 -- Completed 09-03 OpenAI Chat Completions streaming ingress
 
 Progress: [██████████] 100%
 
@@ -36,20 +36,20 @@ Progress: [██████████] 100%
 
 **Velocity:**
 
-- Total v2.0 plans completed: 14
-- Average duration: 13.6 min
-- Total execution time: 191 min
+- Total v2.0 plans completed: 15
+- Average duration: 14.2 min
+- Total execution time: 214 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| P5–P11 | 14 | 191 min | 13.6 min |
+| P5–P11 | 15 | 214 min | 14.2 min |
 | 5 | 3 | - | - |
 | 6 | 4 | - | - |
 | 7 | 3 | - | - |
 | 8 | 3 | - | - |
-| 9 | 2 | 29 min | 14.5 min |
+| 9 | 3 | 52 min | 17.3 min |
 
 **Recent Trend:**
 
@@ -79,6 +79,7 @@ Progress: [██████████] 100%
 - P8 capability enforcement: selected preset declarations reject unavailable streaming tool/usage routes before adapter construction, and advisor injection requires executor streaming-tool support.
 - P9 OpenAI tool policy: GatewayRequest carries neutral client_tool_definitions and tool_choice; shared stream merges them in declaration order with exactly one reserved advisor tool.
 - P9 OpenAI non-stream ingress: use a dedicated strict Pydantic translator and local OpenAI error renderer over `gateway.complete()`; render client model aliases, zero-default usage, and only supported finish reasons.
+- P9 OpenAI streaming: renderer-local state maps only `GatewayStreamEvent` values into chunks, batches initial client tool calls with dense indexes, and writes the literal `[DONE]` outside JSON SSE serialization.
 - P10 follows both tool surfaces; `AdvisorSchemaPolicy` must not fork orchestration.
 - P11 closes with installable CLI and OpenCode acceptance; Codex remains deferred pending a Responses-wire spike.
 
@@ -103,5 +104,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-07-23
-Stopped at: Completed 09-02-PLAN.md
+Stopped at: Completed 09-03-PLAN.md
 Resume file: None

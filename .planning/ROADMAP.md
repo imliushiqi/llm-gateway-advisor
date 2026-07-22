@@ -146,7 +146,7 @@ Plans:
 
 - [x] 09-01-PLAN.md — Define neutral client-tool policy and reversible OpenAI tool-history conversion.
 - [x] 09-02-PLAN.md — Add strict OpenAI non-stream endpoint, completion rendering, and JSON error envelopes.
-- [ ] 09-03-PLAN.md — Render OpenAI SSE text/tool/usage streams and shared advisor hold-resume flow.
+- [x] 09-03-PLAN.md — Render OpenAI SSE text/tool/usage streams and shared advisor hold-resume flow.
 - [ ] 09-04-PLAN.md — Render fixture-locked OpenAI mid-stream budget terminal errors.
 
 **UI hint**: yes
@@ -197,7 +197,7 @@ Plans:
 | P6. Durable Session Ledger | v2.0 | 4/4 | Complete | 2026-07-23 |
 | P7. Hard Budget Enforcement | v2.0 | 3/3 | Complete | 2026-07-23 |
 | P8. Provider Presets & Tool Normalization | v2.0 | 3/3 | Complete | 2026-07-22 |
-| P9. OpenAI Chat Completions Ingress | v2.0 | 2/4 | In progress | 2026-07-23 |
+| P9. OpenAI Chat Completions Ingress | v2.0 | 3/4 | In progress | 2026-07-23 |
 | P10. Advisor Schema Modes | v2.0 | 0/TBD | Not started | - |
 | P11. Installable CLI & Agent Acceptance | v2.0 | 0/TBD | Not started | - |
 

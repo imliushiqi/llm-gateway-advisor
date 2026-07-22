@@ -75,7 +75,14 @@ v2.0 从已交付的 Anthropic + Claude Code 窄路径扩展为可日常运行�
   4. Operator 可通过 CLI 列出本地 sessions 并查看单个 session 的 usage 汇总，显示内容保持 redacted。
   5. v1.0 的 168-test golden baseline 原样通过。
 
-**Plans**: TBD
+**Plans**: 4 plans
+
+Plans:
+- [ ] 06-01-PLAN.md — Define the async SessionStore port and v1-compatible memory backend.
+- [ ] 06-02-PLAN.md — Implement approved SQLite durability, migration, recovery, and raw-row redaction tests.
+- [ ] 06-03-PLAN.md — Wire config-owned SQLite and lifespan-owned async ledger into ingress and gateway finalizers.
+- [ ] 06-04-PLAN.md — Add redacted local ledger session and usage inspection commands to the existing CLI.
+
 **UI hint**: yes
 
 ### Phase 7: Hard Budget Enforcement

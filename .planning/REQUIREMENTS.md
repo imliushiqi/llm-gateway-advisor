@@ -86,17 +86,41 @@ Explicitly excluded. Documented to prevent scope creep.
 
 ## Traceability
 
-Which phases cover which requirements. Updated during roadmap creation.
+Which phases cover which requirements.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| (由 roadmap 填充) | | |
+| SEAM-01 | Phase 5 — Shared Gateway Seam | Pending |
+| SEAM-02 | Phase 5 — Shared Gateway Seam | Pending |
+| PERS-01 | Phase 6 — Durable Session Ledger | Pending |
+| PERS-02 | Phase 6 — Durable Session Ledger | Pending |
+| PERS-03 | Phase 6 — Durable Session Ledger | Pending |
+| PERS-04 | Phase 6 — Durable Session Ledger | Pending |
+| BUDG-01 | Phase 7 — Hard Budget Enforcement | Pending |
+| BUDG-02 | Phase 7 — Hard Budget Enforcement | Pending |
+| BUDG-03 | Phase 7 — Hard Budget Enforcement | Pending |
+| BUDG-04 | Phase 7 — Hard Budget Enforcement | Pending |
+| PROV-01 | Phase 8 — Provider Presets & Tool Normalization | Pending |
+| PROV-02 | Phase 8 — Provider Presets & Tool Normalization | Pending |
+| PROV-03 | Phase 8 — Provider Presets & Tool Normalization | Pending |
+| OAI-01 | Phase 9 — OpenAI Chat Completions Ingress | Pending |
+| OAI-02 | Phase 9 — OpenAI Chat Completions Ingress | Pending |
+| OAI-03 | Phase 9 — OpenAI Chat Completions Ingress | Pending |
+| OAI-04 | Phase 9 — OpenAI Chat Completions Ingress | Pending |
+| OAI-05 | Phase 9 — OpenAI Chat Completions Ingress | Pending |
+| SCHM-01 | Phase 10 — Advisor Schema Modes | Pending |
+| SCHM-02 | Phase 10 — Advisor Schema Modes | Pending |
+| PKG-01 | Phase 11 — Installable CLI & Agent Acceptance | Pending |
+| PKG-02 | Phase 11 — Installable CLI & Agent Acceptance | Pending |
+| PKG-03 | Phase 11 — Installable CLI & Agent Acceptance | Pending |
+| AGENT-01 | Phase 11 — Installable CLI & Agent Acceptance | Pending |
+| AGENT-02 | Phase 11 — Installable CLI & Agent Acceptance | Pending |
 
 **Coverage:**
 - v2.0 requirements: 24 total
-- Mapped to phases: 0
-- Unmapped: 24 ⚠️ (roadmap pending)
+- Mapped to phases: 24
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-07-23*
-*Last updated: 2026-07-23 after initial definition*
+*Last updated: 2026-07-23 after v2.0 roadmap creation*

@@ -2,18 +2,16 @@
 
 Last updated: 2026-07-23
 
-## Planning Approach
-
-本 roadmap 采用 coarse-grained phases，但每个 phase 都要求有明确的产出物与 requirement traceability。排序原则如下：
-
-1. 先验证协议与 streaming 风险，再收敛实现。
-2. 先完成 Claude Code + Anthropic Messages 的窄路径闭环，再扩 provider 广度。
-3. 先保证可测性与可观测性，再讨论大范围兼容。
-
 ## Milestones
 
 - ✅ **v1.0 — Advisor-Orchestrating Local Gateway** — Phases P0–P4，shipped 2026-07-23，24 plans。完整归档见 `.planning/milestones/v1.0-ROADMAP.md`。
-- 📋 **Post-v1 Expansion (P5)** — 未规划，对应 v2 candidates。
+- 📋 **v2.0 — Production-Ready Multi-Agent Gateway** — Phases P5–P11，planned。
+
+## Planning Approach
+
+v2.0 从已交付的 Anthropic + Claude Code 窄路径扩展为可日常运行的多 Agent gateway。分期由本里程碑需求和不可逆依赖驱动：先抽离 protocol-neutral gateway seam，再建立可恢复的 SQLite ledger 与预算原子记账；随后验证 provider preset/tool-call 归一化，才交付 OpenAI Chat Completions advisor 路径。两种 tool surface 完整后再引入 advisor schema mode，最后以可安装 CLI 和离线 Agent 验收闭环。
+
+所有 v2.0 phase 的共同 exit criterion：v1.0 的 `uv run pytest -q` 168-test golden baseline 必须原样通过。
 
 ## Phases
 
@@ -35,37 +33,129 @@ Last updated: 2026-07-23
 
 </details>
 
-各 phase 的 goals / deliverables / exit criteria / requirement traceability、plan 清单与关键决策的完整细节已归档到 `.planning/milestones/v1.0-ROADMAP.md`。
+各 v1.0 phase 的 goals / deliverables / exit criteria / requirement traceability、plan 清单与关键决策的完整细节已归档到 `.planning/milestones/v1.0-ROADMAP.md`。
+
+### v2.0 (planned)
+
+**Milestone Goal:** 用户可通过 Anthropic 或 OpenAI 协议让 Coding Agent 使用同一 advisor orchestration，在重启后保留 redacted ledger，执行可配置的硬性 session 预算，并以离线可验证的 pip/uvx CLI 安装和使用 gateway。
+
+- [ ] **Phase 5: Shared Gateway Seam** - 将 Anthropic wire protocol 从共享业务工作流中解耦，并冻结 v1 回归基线。
+- [ ] **Phase 6: Durable Session Ledger** - 通过 async store port 和默认 SQLite backend 提供可恢复、redacted 的 session ledger。
+- [ ] **Phase 7: Hard Budget Enforcement** - 在共享工作流中为 executor 与 advisor 调用执行可审计的 session 硬预算。
+- [ ] **Phase 8: Provider Presets & Tool Normalization** - 以 verified preset 和 canonical OpenAI tool events 安全扩展 provider 矩阵。
+- [ ] **Phase 9: OpenAI Chat Completions Ingress** - 让 OpenAI-protocol Agent 经独立 wire translator 使用同一 advisor workflow。
+- [ ] **Phase 10: Advisor Schema Modes** - 在不分叉 orchestration 的前提下提供 behavioral 与 high_fidelity schema mode。
+- [ ] **Phase 11: Installable CLI & Agent Acceptance** - 交付可安装的离线 CLI，并完成 OpenCode 与 Claude Code 的验收闭环。
+
+## Phase Details
+
+### Phase 5: Shared Gateway Seam
+**Goal**: 用户通过既有 Anthropic Messages 入口获得不变的行为，而 gateway 内部以 protocol-neutral 契约运行共享 transcript、orchestration、usage 与 ledger 工作流。
+**Depends on**: Phase 4 (v1.0 shipped)
+**Requirements**: SEAM-01, SEAM-02
+**Success Criteria** (what must be TRUE):
+  1. Anthropic `POST /v1/messages` 的 non-streaming、streaming 与 advisor orchestration 用户行为保持兼容，且 ingress 仅承担 wire-to-gateway translator / renderer 职责。
+  2. Gateway 的请求、响应和流事件可由 protocol-neutral `GatewayRequest`、`GatewayResponse`、`GatewayStreamEvent` 表达，业务工作流不暴露 Anthropic wire event 或 response shape。
+  3. v1.0 的 168-test golden baseline 原样通过，作为后续每个 phase 的不可变 exit gate。
+**Plans**: TBD
+
+### Phase 6: Durable Session Ledger
+**Goal**: Operator 可使用默认 SQLite ledger 安全检视 session，并在 gateway 重启后恢复同一 session 的 usage 与预算累计。
+**Depends on**: Phase 5
+**Requirements**: PERS-01, PERS-02, PERS-03, PERS-04
+**Success Criteria** (what must be TRUE):
+  1. Operator 可选择保持 v1 语义的内存 backend，或使用默认 SQLite backend 保存 session ledger，所有调用经 async `SessionStore` 契约完成。
+  2. Gateway 重启或重新打开 SQLite 后，同一 session identity 的 session 记录、usage 和预算累计可以恢复，并有 fixture 验证该行为。
+  3. 落盘记录仅包含 redaction 后的 canonical 数据，绝不包含 raw headers 或 secrets，并具有可识别的 schema version 与迁移路径。
+  4. Operator 可通过 CLI 列出本地 sessions 并查看单个 session 的 usage 汇总，显示内容保持 redacted。
+  5. v1.0 的 168-test golden baseline 原样通过。
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 7: Hard Budget Enforcement
+**Goal**: Operator 可为 session 启用硬性预算，gateway 在请求开始前可靠拒绝超额调用，并以协议合法方式结束已开始且确认耗尽预算的流。
+**Depends on**: Phase 6
+**Requirements**: BUDG-01, BUDG-02, BUDG-03, BUDG-04
+**Success Criteria** (what must be TRUE):
+  1. Operator 可配置并用 `validate-config` 验证 session 级预算；enforcement 默认关闭时保留 v1 行为。
+  2. 预算在 stream 开始前耗尽时，Anthropic 与 OpenAI ingress 分别返回协议正确的 HTTP 429 错误，并都包含稳定的 `budget_exceeded` machine code。
+  3. executor、advisor 子调用和 retry 共享一次 session 预算；reservation 与幂等 settlement 不会双计或漏计，即使 provider usage 延迟或缺失。
+  4. 流中确认预算耗尽后，gateway 停止调度新的 provider 调用，以该协议合法的 terminal error frame 结束并结构化记录事件，不伪装为成功 completion。
+  5. v1.0 的 168-test golden baseline 原样通过。
+**Plans**: TBD
+
+### Phase 8: Provider Presets & Tool Normalization
+**Goal**: Operator 可用版本化、能力受限的 preset 连接 OpenAI-compatible providers，并让其 tool-call 流可靠参与 advisor interception。
+**Depends on**: Phase 5
+**Requirements**: PROV-01, PROV-02, PROV-03
+**Success Criteria** (what must be TRUE):
+  1. `OpenAICompatibleAdapter` 实际使用已验证的 `base_url`、`api_key_env` 等配置，并将文本、usage 与 OpenAI tool-call 流事件归一化为 canonical events，足以触发 advisor interception。
+  2. Operator 可选择版本化 DeepSeek、OpenRouter 或 GLM preset；每个 preset 明确提供 endpoint、认证环境变量、model 映射和 capability 声明。
+  3. 每个 preset 的 streaming、tool-call 与 usage 形态由 fake-provider fixture capability matrix 验证；不支持所需能力时 registry fail-closed，而不是静默降级。
+  4. v1.0 的 168-test golden baseline 原样通过。
+**Plans**: TBD
+
+### Phase 9: OpenAI Chat Completions Ingress
+**Goal**: OpenAI-protocol Agent 可经 `POST /v1/chat/completions` 使用与 Anthropic ingress 相同的 canonical transcript 和 advisor orchestration，而不引入第二套业务流程。
+**Depends on**: Phase 7, Phase 8
+**Requirements**: OAI-01, OAI-02, OAI-03, OAI-04, OAI-05
+**Success Criteria** (what must be TRUE):
+  1. OpenAI-protocol Agent 可发送 non-streaming Chat Completions 请求，并收到协议正确的 `choices`、`finish_reason` 和 `usage` 响应。
+  2. 使用 `stream=true` 时，Agent 可收到语义正确、顺序正确的 SSE delta chunks、terminal chunk 与 `[DONE]`；启用 `stream_options.include_usage` 时会收到 empty-choices 的 usage final chunk。
+  3. OpenAI `tool_calls`（包括分片 arguments 与单 chunk 多调用）和 `role: tool` 回填可无损映射到 canonical transcript 并可逆渲染回 OpenAI wire format。
+  4. OpenAI ingress 可完整执行 advisor tool 注入、拦截、hold、非流式子调用、result 回填与 stream 恢复，并与 Anthropic ingress 共用一套 orchestration 核心。
+  5. OpenAI 请求错误和流式终止错误都以 OpenAI protocol error shape 返回，不泄漏 Anthropic 或内部 event 命名；v1.0 的 168-test golden baseline 原样通过。
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 10: Advisor Schema Modes
+**Goal**: Operator 可按配置选择 advisor tool 的 behavioral 或 high_fidelity 兼容方式，同时两个 ingress 保持同一条 orchestration workflow。
+**Depends on**: Phase 9
+**Requirements**: SCHM-01, SCHM-02
+**Success Criteria** (what must be TRUE):
+  1. Operator 可选择默认 `behavioral` 或 opt-in `high_fidelity` mode，且一个 `AdvisorSchemaPolicy` 是两种 mode 的唯一 schema / compatibility 决策点。
+  2. `high_fidelity` mode 注入严格官方 advisor tool 子集，并使拦截与回填行为与该 schema 对齐，而不分叉 orchestration 流程。
+  3. 两种 mode 在 Anthropic 和 OpenAI ingress 上均有版本化 fixture 验证，既有 v1 golden fixtures 与 168-test baseline 保持不变且通过。
+**Plans**: TBD
+
+### Phase 11: Installable CLI & Agent Acceptance
+**Goal**: 用户可在仓库外安装并运行 gateway CLI，且 OpenCode 与既有 Claude Code 都可通过离线、fixture-first 路径验证真实使用场景。
+**Depends on**: Phase 10
+**Requirements**: PKG-01, PKG-02, PKG-03, AGENT-01, AGENT-02
+**Success Criteria** (what must be TRUE):
+  1. 用户可通过 pip 或 uvx 安装 package，并在仓库目录之外运行 console entrypoint；运行所需模板与 fixtures 从安装包资源中加载。
+  2. CLI 提供确定配置发现顺序的 `init`、`serve`、`validate-config` 和离线 `smoke` 子命令，且 `init` 不会覆盖已有配置文件。
+  3. 自动化测试可在无网络的干净临时目录安装 wheel 并执行 CLI smoke。
+  4. OpenCode 可经 OpenAI-compatible 配置连接 gateway，且 stream、non-stream、tool、error、usage 的离线 fixture-first smoke 验收路径均通过。
+  5. Claude Code 的 v1 离线 smoke 验收在双 ingress 并存后仍然通过，且 v1.0 的 168-test golden baseline 原样通过。
+**Plans**: TBD
+**UI hint**: yes
+
+## Research Flags
+
+以下 phase 在 `/gsd:plan-phase` 时必须使用 `--research-phase`：
+
+- **Phase 7 — Hard Budget Enforcement：** 钉死每个 ingress 的 pre-stream 429 与 mid-stream terminal error frame 顺序及 client contract。
+- **Phase 8 — Provider Presets & Tool Normalization：** 复核 DeepSeek、OpenRouter、GLM 当前 tool-stream、reasoning 与 usage capability 漂移，并固化 matrix。
+- **Phase 9 — OpenAI Chat Completions Ingress：** 通过 contract spike / golden fixtures 钉死 `finish_reason`、tool-call fragments、terminal ordering 及 `stream_options.include_usage` 的 empty-choices 行为。
 
 ## Progress
 
-| Milestone        | Phases | Plans   | Status                          |
-| ---------------- | ------ | ------- | ------------------------------- |
-| v1.0             | P0–P4  | 24 / 24 | ✅ shipped 2026-07-23           |
-| Post-v1 (P5)     | —      | 0       | 📋 未规划（v2 candidates）      |
+| Phase | Milestone | Plans Complete | Status | Completed |
+|-------|-----------|----------------|--------|-----------|
+| P0–P4 | v1.0 | 24/24 | Complete | 2026-07-23 |
+| P5. Shared Gateway Seam | v2.0 | 0/TBD | Not started | - |
+| P6. Durable Session Ledger | v2.0 | 0/TBD | Not started | - |
+| P7. Hard Budget Enforcement | v2.0 | 0/TBD | Not started | - |
+| P8. Provider Presets & Tool Normalization | v2.0 | 0/TBD | Not started | - |
+| P9. OpenAI Chat Completions Ingress | v2.0 | 0/TBD | Not started | - |
+| P10. Advisor Schema Modes | v2.0 | 0/TBD | Not started | - |
+| P11. Installable CLI & Agent Acceptance | v2.0 | 0/TBD | Not started | - |
 
-## Future Direction: Phase 5 — Post-v1 Expansion
+## Requirement Coverage
 
-P5 不属 v1 承诺，不计入 v1 评分，仅作为未来方向记录。
-
-### Goals
-
-- 扩展更多 Agent 与 provider。
-- 评估 OpenAI ingress。
-- 提升 advisor schema 兼容度。
-- 探索持久化存储与分发形态。
-
-### Requirement Traceability
-
-对应 v2 candidates，不计入 v1 承诺。
+All 24 v2.0 requirements are assigned exactly once. See `.planning/REQUIREMENTS.md` for the authoritative traceability table.
 
 ## Non-commitments
 
-本 roadmap 不承诺：
-
-- 所有 provider 在 v1 都能工作。
-- OpenAI ingress 会在 v1 一并完成。
-- 官方 advisor beta schema 在 v1 全量兼容。
-- 在未完成文档重新验证前锁定 FastAPI/LiteLLM 为最终实现栈。
-
-（v1 阶段的文档验证缺口已在 P1–P4 通过 fixture-backed 测试与真实 adapter 落地关闭。）
+v2.0 不承诺 Codex support：其公开 custom-provider 配置依赖 Responses API `wire_api`，Chat Completions ingress 仅构成 OpenCode acceptance。OpenAI Responses API、multi-worker shared SQLite、lossless field passthrough、精确 mid-stream token cutoff 与未 redacted 的持久化仍不在本里程碑范围内。

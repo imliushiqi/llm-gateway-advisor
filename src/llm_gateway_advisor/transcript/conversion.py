@@ -14,6 +14,7 @@ from llm_gateway_advisor.transcript.models import (
     CanonicalUsage,
     CorrelationId,
 )
+from llm_gateway_advisor.transcript.validation import validate_advisor_history
 
 
 def _safe_provider_roles(value: object) -> list[dict[str, str]]:
@@ -145,6 +146,72 @@ def build_transcript_from_messages(
         provider_metadata=metadata,
         correlation_ids={"request_id": CorrelationId(value=correlation_value, source=correlation_source)},
     )
+
+
+def build_transcript_from_openai_messages(
+    messages: Sequence[object],
+    *,
+    request_id: str | None = None,
+) -> CanonicalTranscript:
+    """Translate OpenAI chat messages into canonical transcript blocks."""
+
+    canonical_messages: list[CanonicalMessage] = []
+    for raw_message in messages:
+        message = _to_mapping(raw_message)
+        role = message.get("role")
+        if not isinstance(role, str):
+            continue
+
+        if role == "tool":
+            tool_call_id = message.get("tool_call_id")
+            content = message.get("content")
+            blocks = [
+                CanonicalContentBlock(
+                    type="tool_result",
+                    tool_use_id=tool_call_id if isinstance(tool_call_id, str) else None,
+                    data={"content": content} if isinstance(content, str) else {},
+                )
+            ]
+            canonical_messages.append(CanonicalMessage(role="user", content=blocks))
+            continue
+
+        blocks: list[CanonicalContentBlock] = []
+        content = message.get("content")
+        if isinstance(content, str):
+            blocks.append(CanonicalContentBlock(type="text", text=content))
+        if role == "assistant":
+            raw_tool_calls = message.get("tool_calls")
+            if isinstance(raw_tool_calls, Sequence) and not isinstance(raw_tool_calls, (str, bytes)):
+                for raw_tool_call in raw_tool_calls:
+                    tool_call = _to_mapping(raw_tool_call)
+                    function = _to_mapping(tool_call.get("function"))
+                    tool_call_id = tool_call.get("id")
+                    name = function.get("name")
+                    arguments = function.get("arguments")
+                    blocks.append(
+                        CanonicalContentBlock(
+                            type="tool_use",
+                            id=tool_call_id if isinstance(tool_call_id, str) else None,
+                            tool_use_id=tool_call_id if isinstance(tool_call_id, str) else None,
+                            data={
+                                **({"name": name} if isinstance(name, str) else {}),
+                                **({"input": arguments} if isinstance(arguments, str) else {}),
+                            },
+                        )
+                    )
+        canonical_messages.append(CanonicalMessage(role=role, content=blocks))
+
+    transcript = CanonicalTranscript(
+        messages=canonical_messages,
+        correlation_ids={
+            "request_id": CorrelationId(
+                value=request_id or f"gw_{uuid4().hex}",
+                source="client" if request_id else "gateway_generated",
+            )
+        },
+    )
+    validate_advisor_history(transcript)
+    return transcript
 
 
 def _block_to_mapping(block: CanonicalContentBlock) -> dict[str, Any]:

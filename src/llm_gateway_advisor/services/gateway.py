@@ -51,6 +51,8 @@ class GatewayRequest:
     stop_sequences: Sequence[str] | None = None
     forwarded_headers: Mapping[str, str] = field(default_factory=dict)
     session_id: str | None = None
+    client_tool_definitions: Sequence[Mapping[str, Any]] = field(default_factory=tuple)
+    tool_choice: str | Mapping[str, Any] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -152,6 +154,30 @@ def _advisor_tool_definition() -> dict[str, Any]:
     }
 
 
+def _client_tool_name(tool_definition: Mapping[str, Any]) -> str | None:
+    if tool_definition.get("type") == "function":
+        function = tool_definition.get("function")
+        if isinstance(function, Mapping) and isinstance(function.get("name"), str):
+            return function["name"]
+    name = tool_definition.get("name")
+    return name if isinstance(name, str) else None
+
+
+def _executor_tool_metadata(request: GatewayRequest) -> dict[str, Any]:
+    for tool_definition in request.client_tool_definitions:
+        if _client_tool_name(tool_definition) == "advisor":
+            raise GatewayError(
+                error_type=INVALID_TRANSCRIPT_ERROR,
+                message="Client tool name advisor is reserved.",
+                status_code=400,
+                request_id=request.request_id,
+            )
+    metadata: dict[str, Any] = {"tools": [*request.client_tool_definitions, _advisor_tool_definition()]}
+    if request.tool_choice is not None:
+        metadata["tool_choice"] = request.tool_choice
+    return metadata
+
+
 async def _adapter_for_streaming(
     *,
     provider_name: str,
@@ -241,6 +267,17 @@ async def stream(
     """Execute a streaming request through the protocol-neutral gateway."""
 
     try:
+        validate_advisor_history(request.transcript)
+        tool_metadata = _executor_tool_metadata(request)
+    except TranscriptValidationError as exc:
+        raise GatewayError(
+            error_type=INVALID_TRANSCRIPT_ERROR,
+            message=exc.reason,
+            status_code=400,
+            request_id=request.request_id,
+        ) from exc
+
+    try:
         route = settings.resolve_route(request.client_model_alias)
     except KeyError as exc:
         raise GatewayError(
@@ -303,7 +340,7 @@ async def stream(
         temperature=executor_request.temperature,
         stop_sequences=executor_request.stop_sequences,
         forwarded_headers=executor_request.forwarded_headers,
-        metadata={"tools": [_advisor_tool_definition()]},
+        metadata=tool_metadata,
     )
 
     executor_reservation = await _reserve_budget(

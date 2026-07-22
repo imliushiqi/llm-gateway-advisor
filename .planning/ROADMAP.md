@@ -140,7 +140,15 @@ Plans:
   4. OpenAI ingress 可完整执行 advisor tool 注入、拦截、hold、非流式子调用、result 回填与 stream 恢复，并与 Anthropic ingress 共用一套 orchestration 核心。
   5. OpenAI 请求错误和流式终止错误都以 OpenAI protocol error shape 返回，不泄漏 Anthropic 或内部 event 命名；v1.0 的 168-test golden baseline 原样通过。
 
-**Plans**: TBD
+**Plans**: 4 plans
+
+Plans:
+
+- [ ] 09-01-PLAN.md — Define neutral client-tool policy and reversible OpenAI tool-history conversion.
+- [ ] 09-02-PLAN.md — Add strict OpenAI non-stream endpoint, completion rendering, and JSON error envelopes.
+- [ ] 09-03-PLAN.md — Render OpenAI SSE text/tool/usage streams and shared advisor hold-resume flow.
+- [ ] 09-04-PLAN.md — Render fixture-locked OpenAI mid-stream budget terminal errors.
+
 **UI hint**: yes
 
 ### Phase 10: Advisor Schema Modes
@@ -189,7 +197,7 @@ Plans:
 | P6. Durable Session Ledger | v2.0 | 4/4 | Complete | 2026-07-23 |
 | P7. Hard Budget Enforcement | v2.0 | 3/3 | Complete | 2026-07-23 |
 | P8. Provider Presets & Tool Normalization | v2.0 | 3/3 | Complete | 2026-07-22 |
-| P9. OpenAI Chat Completions Ingress | v2.0 | 0/TBD | Not started | - |
+| P9. OpenAI Chat Completions Ingress | v2.0 | 0/4 | Planned | - |
 | P10. Advisor Schema Modes | v2.0 | 0/TBD | Not started | - |
 | P11. Installable CLI & Agent Acceptance | v2.0 | 0/TBD | Not started | - |
 

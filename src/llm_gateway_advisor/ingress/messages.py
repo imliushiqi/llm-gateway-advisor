@@ -8,7 +8,6 @@ from uuid import uuid4
 
 from fastapi import Header, Request
 from fastapi.datastructures import Headers
-from fastapi.routing import APIRouter
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -30,8 +29,6 @@ from llm_gateway_advisor.services.messages import (
     handle_messages_create,
 )
 from llm_gateway_advisor.services.streaming import AdvisorToolBlock, orchestrate_stream
-
-router = APIRouter()
 
 
 class TextBlock(BaseModel):
@@ -204,7 +201,6 @@ def _ledger_context(raw_body: dict[str, Any], request: Request) -> LedgerContext
     return ledger.context_for_request(identity, inbound_headers=request.headers)
 
 
-@router.post("/v1/messages", response_model=None)
 async def create_message(
     raw_body: dict[str, Any],
     request: Request,

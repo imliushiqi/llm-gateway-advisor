@@ -123,7 +123,7 @@ Plans:
 
 Plans:
 
-- [ ] 08-01-PLAN.md — Normalize config-owned OpenAI-compatible adapter calls and tool-call streams.
+- [x] 08-01-PLAN.md — Normalize config-owned OpenAI-compatible adapter calls and tool-call streams.
 - [ ] 08-02-PLAN.md — Define and validate static versioned DeepSeek, OpenRouter, and GLM presets.
 - [ ] 08-03-PLAN.md — Replay provider capability matrices and enforce fail-closed dispatch gates.
 
@@ -188,7 +188,7 @@ Plans:
 | P5. Shared Gateway Seam | v2.0 | 3/3 | Complete | 2026-07-22 |
 | P6. Durable Session Ledger | v2.0 | 4/4 | Complete | 2026-07-23 |
 | P7. Hard Budget Enforcement | v2.0 | 3/3 | Complete | 2026-07-23 |
-| P8. Provider Presets & Tool Normalization | v2.0 | 0/TBD | Not started | - |
+| P8. Provider Presets & Tool Normalization | v2.0 | 1/3 | In progress | - |
 | P9. OpenAI Chat Completions Ingress | v2.0 | 0/TBD | Not started | - |
 | P10. Advisor Schema Modes | v2.0 | 0/TBD | Not started | - |
 | P11. Installable CLI & Agent Acceptance | v2.0 | 0/TBD | Not started | - |

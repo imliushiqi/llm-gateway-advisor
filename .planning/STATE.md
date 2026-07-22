@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 07-03-PLAN.md
-last_updated: "2026-07-22T22:01:35.108Z"
-last_activity: 2026-07-22 -- Phase 8 planning complete
+stopped_at: Completed 08-01-PLAN.md
+last_updated: "2026-07-22T22:06:34Z"
+last_activity: 2026-07-22 -- Completed 08-01 config-owned OpenAI tool normalization
 progress:
   total_phases: 7
   completed_phases: 3
@@ -21,14 +21,14 @@ progress:
 See: `.planning/PROJECT.md` (updated 2026-07-23)
 
 **Core value:** 让 Coding Agent 在不绑定单一 provider 的前提下获得跨 provider 的 advisor 编排能力。
-**Current focus:** Phase 07 — Hard Budget Enforcement
+**Current focus:** Phase 08 — Provider Presets & Tool Normalization
 
 ## Current Position
 
-Phase: 8
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-07-22 -- Phase 8 planning complete
+Phase: 08 (Provider Presets & Tool Normalization) — EXECUTING
+Plan: 2 of 3
+Status: Completed 08-01; ready for 08-02
+Last activity: 2026-07-22 -- Completed 08-01 config-owned OpenAI tool normalization
 
 Progress: [██████████] 100%
 
@@ -72,6 +72,7 @@ Progress: [██████████] 100%
 - P7 budget authority: SessionStore atomically reserves per dispatch and retains active or unknown-usage calls conservatively across SQLite restart.
 - P7 enforcement: shared services reserve executor/advisor dispatches, settle through SessionStore, and stop an observed over-budget Anthropic stream with one terminal `event: error` frame.
 - P8 before P9 acceptance: OpenAI-compatible adapter must normalize tool-call streams and presets must fail closed before OpenAI advisor claims.
+- P8 adapter boundary: provider endpoint and credential reference belong to immutable adapter configuration; tool fragments stay raw until `orchestrate_stream()` closes the block and parses them.
 - P10 follows both tool surfaces; `AdvisorSchemaPolicy` must not fork orchestration.
 - P11 closes with installable CLI and OpenCode acceptance; Codex remains deferred pending a Responses-wire spike.
 
@@ -95,6 +96,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-23
-Stopped at: Completed 07-03-PLAN.md
-Resume file: None
+Last session: 2026-07-22
+Stopped at: Completed 08-01-PLAN.md
+Resume file: .planning/phases/08-provider-presets-tool-normalization/08-02-PLAN.md

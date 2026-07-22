@@ -12,6 +12,7 @@ from llm_gateway_advisor.adapters.base import (
     AdapterStreamEvent,
     AdapterUsage,
 )
+from llm_gateway_advisor.ledger.memory import MemorySessionStore
 from llm_gateway_advisor.services.streaming import AdvisorToolBlock, orchestrate_stream
 
 
@@ -103,6 +104,46 @@ def _advisor_tool_events(*, name: str = "advisor", partials: list[str] | None = 
         )
     )
     return events
+
+
+class RecordingSessionStore(MemorySessionStore):
+    def __init__(self) -> None:
+        super().__init__()
+        self.append_calls: list[tuple[object, ...]] = []
+
+    async def append_finalized(self, *args, **kwargs) -> None:
+        self.append_calls.append(args)
+        await super().append_finalized(*args, **kwargs)
+
+
+@pytest.mark.asyncio
+async def test_orchestrate_stream_awaits_append_only_after_message_stop() -> None:
+    ledger = RecordingSessionStore()
+    session_id = (await ledger.context_for_request({"thread_id": "stream-thread"})).gateway_session_id
+    completed_events = [*_text_events(), AdapterStreamEvent(event_type="message_stop", message_id="msg_stream")]
+
+    await _collect_with_ledger(completed_events, ledger, session_id)
+
+    assert len(ledger.append_calls) == 1
+    await _collect_with_ledger(_text_events(), ledger, session_id)
+    assert len(ledger.append_calls) == 1
+
+
+async def _collect_with_ledger(
+    events: list[AdapterStreamEvent], ledger: RecordingSessionStore, session_id: str | None
+) -> list[AdapterStreamEvent]:
+    return [
+        event
+        async for event in orchestrate_stream(
+            _executor_stream(events),
+            RecordingAdvisorAdapter(),
+            _builder,
+            ledger=ledger,
+            session_id=session_id,
+            executor_provider="fake",
+            executor_model="executor-model",
+        )
+    ]
 
 
 @pytest.mark.asyncio

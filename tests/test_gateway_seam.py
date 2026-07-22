@@ -18,6 +18,7 @@ from llm_gateway_advisor.ingress.errors import (
     UNSUPPORTED_FEATURE,
     GatewayError,
 )
+from llm_gateway_advisor.ledger.memory import MemorySessionStore
 from llm_gateway_advisor.ledger.session import SessionLedger
 from llm_gateway_advisor.services.gateway import GatewayRequest, GatewayResponse, GatewayStreamEvent, complete, stream
 from llm_gateway_advisor.transcript.conversion import build_transcript_from_messages
@@ -306,6 +307,35 @@ async def test_complete_rejects_provider_content_without_text(message_fixture_di
         "req_gateway",
         "fake",
     )
+
+
+class RecordingSessionStore(MemorySessionStore):
+    def __init__(self) -> None:
+        super().__init__()
+        self.append_calls: list[tuple[object, ...]] = []
+
+    async def append_finalized(self, *args, **kwargs) -> None:
+        self.append_calls.append(args)
+        await super().append_finalized(*args, **kwargs)
+
+
+@pytest.mark.asyncio
+async def test_complete_awaits_one_terminal_store_append(message_fixture_dir: Path) -> None:
+    adapter = FakeProviderAdapter(fixture_dir=message_fixture_dir, fixture_id="non_stream_text_minimal")
+    ledger = RecordingSessionStore()
+    session_id = (await ledger.context_for_request({"thread_id": "thread_123"})).gateway_session_id
+    request = _gateway_request()
+    request = GatewayRequest(
+        request_id=request.request_id,
+        client_model_alias=request.client_model_alias,
+        transcript=request.transcript,
+        max_tokens=request.max_tokens,
+        session_id=session_id,
+    )
+
+    await complete(request, _gateway_settings(), {}, adapter_registry=RecordingRegistry(adapter), ledger=ledger)
+
+    assert len(ledger.append_calls) == 1
 
 
 @pytest.mark.asyncio

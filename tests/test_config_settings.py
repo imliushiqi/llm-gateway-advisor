@@ -5,10 +5,20 @@ import pytest
 from pydantic import ValidationError
 
 from llm_gateway_advisor.app import create_app
-from llm_gateway_advisor.config.settings import Settings, load_settings
+from llm_gateway_advisor.config.settings import LedgerConfig, Settings, load_settings
 
 
-def test_aliases_allow_only_lowercase_digits_dots_underscores_and_hyphens():
+def test_ledger_config_defaults_to_sqlite_and_validates_backend(tmp_path: Path) -> None:
+    config = LedgerConfig()
+
+    assert config.backend == "sqlite"
+    assert config.database_path.is_absolute()
+    assert config.database_path.name == "ledger.db"
+    assert LedgerConfig(backend="memory", database_path=tmp_path / "memory.db").backend == "memory"
+    with pytest.raises(ValidationError):
+        LedgerConfig(backend="unsupported")
+
+
     settings = Settings(
         routes={
             "glm51-with_gpt55.advisor": {

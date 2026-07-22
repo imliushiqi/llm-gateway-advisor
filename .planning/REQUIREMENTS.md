@@ -117,6 +117,7 @@ Which phases cover which requirements.
 | AGENT-02 | Phase 11 — Installable CLI & Agent Acceptance | Pending |
 
 **Coverage:**
+
 - v2.0 requirements: 24 total
 - Mapped to phases: 24
 - Unmapped: 0

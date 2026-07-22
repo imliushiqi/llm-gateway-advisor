@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: milestone
-status: executing
-stopped_at: "Completed 05-03-PLAN.md; streaming and advisor orchestration now execute through the shared protocol-neutral gateway."
-last_updated: "2026-07-22T20:35:04Z"
-last_activity: 2026-07-22 -- Phase 5 plan 03 completed
+status: completed
+stopped_at: Completed 05-03-PLAN.md
+last_updated: "2026-07-22T20:18:19.538Z"
+last_activity: 2026-07-22
 progress:
   total_phases: 7
   completed_phases: 1
   total_plans: 3
   completed_plans: 3
-  percent: 100
+  percent: 14
 ---
 
 # STATE
@@ -25,10 +25,10 @@ See: `.planning/PROJECT.md` (updated 2026-07-23)
 
 ## Current Position
 
-Phase: 5 of 11 (Phase 1 of the v2.0 milestone — Shared Gateway Seam)
-Plan: 03 complete
+Phase: 6 of 11 (durable session ledger)
+Plan: Not started
 Status: Phase complete
-Last activity: 2026-07-22 -- Phase 5 plan 03 completed
+Last activity: 2026-07-22
 
 Progress: [██████████] 100%
 
@@ -45,6 +45,7 @@ Progress: [██████████] 100%
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | P5–P11 | 3 | 55 min | 18.3 min |
+| 5 | 3 | - | - |
 
 **Recent Trend:**
 

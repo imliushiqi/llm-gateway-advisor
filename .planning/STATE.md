@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 08-02-PLAN.md
-last_updated: "2026-07-22T22:13:04Z"
-last_activity: 2026-07-22 -- Completed 08-02 static versioned provider presets
+stopped_at: Completed 08-03-PLAN.md
+last_updated: "2026-07-22T22:20:35Z"
+last_activity: 2026-07-22 -- Completed 08-03 provider capability matrix and fail-closed gates
 progress:
   total_phases: 7
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 13
-  completed_plans: 10
-  percent: 43
+  completed_plans: 12
+  percent: 92
 ---
 
 # STATE
@@ -25,10 +25,10 @@ See: `.planning/PROJECT.md` (updated 2026-07-23)
 
 ## Current Position
 
-Phase: 08 (Provider Presets & Tool Normalization) — EXECUTING
+Phase: 08 (Provider Presets & Tool Normalization) — COMPLETE
 Plan: 3 of 3
-Status: Completed 08-02; ready for 08-03
-Last activity: 2026-07-22 -- Completed 08-02 static versioned provider presets
+Status: Completed 08-03; ready for Phase 09 planning
+Last activity: 2026-07-22 -- Completed 08-03 provider capability matrix and fail-closed gates
 
 Progress: [██████████] 100%
 
@@ -36,15 +36,15 @@ Progress: [██████████] 100%
 
 **Velocity:**
 
-- Total v2.0 plans completed: 11
-- Average duration: 14.1 min
-- Total execution time: 155 min
+- Total v2.0 plans completed: 12
+- Average duration: 13.5 min
+- Total execution time: 162 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| P5–P11 | 11 | 155 min | 14.1 min |
+| P5–P11 | 12 | 162 min | 13.5 min |
 | 5 | 3 | - | - |
 | 6 | 4 | - | - |
 | 7 | 3 | - | - |
@@ -74,6 +74,7 @@ Progress: [██████████] 100%
 - P8 before P9 acceptance: OpenAI-compatible adapter must normalize tool-call streams and presets must fail closed before OpenAI advisor claims.
 - P8 adapter boundary: provider endpoint and credential reference belong to immutable adapter configuration; tool fragments stay raw until `orchestrate_stream()` closes the block and parses them.
 - P8 preset boundary: versioned immutable catalog entries own endpoints, secret environment references, approved model aliases, and boolean capabilities; semantic validation rejects contradiction before registry construction.
+- P8 capability enforcement: selected preset declarations reject unavailable streaming tool/usage routes before adapter construction, and advisor injection requires executor streaming-tool support.
 - P10 follows both tool surfaces; `AdvisorSchemaPolicy` must not fork orchestration.
 - P11 closes with installable CLI and OpenCode acceptance; Codex remains deferred pending a Responses-wire spike.
 
@@ -98,5 +99,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-07-22
-Stopped at: Completed 08-02-PLAN.md
-Resume file: .planning/phases/08-provider-presets-tool-normalization/08-03-PLAN.md
+Stopped at: Completed 08-03-PLAN.md
+Resume file: None

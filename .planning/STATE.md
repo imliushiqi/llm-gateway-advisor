@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 08-01-PLAN.md
-last_updated: "2026-07-22T22:06:34Z"
-last_activity: 2026-07-22 -- Completed 08-01 config-owned OpenAI tool normalization
+stopped_at: Completed 08-02-PLAN.md
+last_updated: "2026-07-22T22:13:04Z"
+last_activity: 2026-07-22 -- Completed 08-02 static versioned provider presets
 progress:
   total_phases: 7
   completed_phases: 3
@@ -26,9 +26,9 @@ See: `.planning/PROJECT.md` (updated 2026-07-23)
 ## Current Position
 
 Phase: 08 (Provider Presets & Tool Normalization) — EXECUTING
-Plan: 2 of 3
-Status: Completed 08-01; ready for 08-02
-Last activity: 2026-07-22 -- Completed 08-01 config-owned OpenAI tool normalization
+Plan: 3 of 3
+Status: Completed 08-02; ready for 08-03
+Last activity: 2026-07-22 -- Completed 08-02 static versioned provider presets
 
 Progress: [██████████] 100%
 
@@ -36,15 +36,15 @@ Progress: [██████████] 100%
 
 **Velocity:**
 
-- Total v2.0 plans completed: 10
-- Average duration: 15.0 min
-- Total execution time: 150 min
+- Total v2.0 plans completed: 11
+- Average duration: 14.1 min
+- Total execution time: 155 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| P5–P11 | 10 | 150 min | 15.0 min |
+| P5–P11 | 11 | 155 min | 14.1 min |
 | 5 | 3 | - | - |
 | 6 | 4 | - | - |
 | 7 | 3 | - | - |
@@ -73,6 +73,7 @@ Progress: [██████████] 100%
 - P7 enforcement: shared services reserve executor/advisor dispatches, settle through SessionStore, and stop an observed over-budget Anthropic stream with one terminal `event: error` frame.
 - P8 before P9 acceptance: OpenAI-compatible adapter must normalize tool-call streams and presets must fail closed before OpenAI advisor claims.
 - P8 adapter boundary: provider endpoint and credential reference belong to immutable adapter configuration; tool fragments stay raw until `orchestrate_stream()` closes the block and parses them.
+- P8 preset boundary: versioned immutable catalog entries own endpoints, secret environment references, approved model aliases, and boolean capabilities; semantic validation rejects contradiction before registry construction.
 - P10 follows both tool surfaces; `AdvisorSchemaPolicy` must not fork orchestration.
 - P11 closes with installable CLI and OpenCode acceptance; Codex remains deferred pending a Responses-wire spike.
 
@@ -97,5 +98,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-07-22
-Stopped at: Completed 08-01-PLAN.md
-Resume file: .planning/phases/08-provider-presets-tool-normalization/08-02-PLAN.md
+Stopped at: Completed 08-02-PLAN.md
+Resume file: .planning/phases/08-provider-presets-tool-normalization/08-03-PLAN.md

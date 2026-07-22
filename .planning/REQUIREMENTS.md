@@ -37,7 +37,7 @@ Requirements for the v2.0 milestone. Each maps to roadmap phases.
 ### Provider Matrix (PROV)
 
 - [ ] **PROV-01**: `OpenAICompatibleAdapter` 实际消费 validated 配置（base_url / api_key_env 等），并将 OpenAI tool-call 流事件归一化为 canonical 事件（修复 v1 只 emit 文本的缺口），足以驱动 advisor 拦截。
-- [ ] **PROV-02**: Operator 可通过版本化 preset 配置接入 DeepSeek / OpenRouter / GLM（base_url、auth env、model 映射、capability 声明）。
+- [x] **PROV-02**: Operator 可通过版本化 preset 配置接入 DeepSeek / OpenRouter / GLM（base_url、auth env、model 映射、capability 声明）。
 - [ ] **PROV-03**: 每个 preset 有 fake-provider fixture 驱动的 capability matrix 验证（streaming / tool-call / usage 形态），能力缺失在 registry capability gate fail-closed，不静默降级。
 
 ### Advisor Schema Mode (SCHM)
@@ -101,7 +101,7 @@ Which phases cover which requirements.
 | BUDG-03 | Phase 7 — Hard Budget Enforcement | Complete |
 | BUDG-04 | Phase 7 — Hard Budget Enforcement | Complete |
 | PROV-01 | Phase 8 — Provider Presets & Tool Normalization | Pending |
-| PROV-02 | Phase 8 — Provider Presets & Tool Normalization | Pending |
+| PROV-02 | Phase 8 — Provider Presets & Tool Normalization | Complete |
 | PROV-03 | Phase 8 — Provider Presets & Tool Normalization | Pending |
 | OAI-01 | Phase 9 — OpenAI Chat Completions Ingress | Pending |
 | OAI-02 | Phase 9 — OpenAI Chat Completions Ingress | Pending |

@@ -16,8 +16,8 @@ Requirements for the v2.0 milestone. Each maps to roadmap phases.
 
 - [ ] **OAI-01**: OpenAI-protocol Agent 可通过 `POST /v1/chat/completions` 发起 non-streaming 请求并获得协议正确的响应（choices / finish_reason / usage）。
 - [ ] **OAI-02**: OpenAI-protocol Agent 可通过 `stream=true` 获得协议正确的 SSE chunk 流（delta 语义、terminal chunk 顺序、`[DONE]`、`stream_options.include_usage` 的 empty-choices final chunk）。
-- [ ] **OAI-03**: OpenAI ingress 上的 tool-call 往返保真：`tool_calls`（id/name/arguments，含 streaming 分片 arguments 与单 chunk 多 tool-call）与 `role: tool` 回填正确映射到 canonical transcript 并可逆渲染。
-- [ ] **OAI-04**: OpenAI ingress 上 advisor orchestration 全链路可用（advisor tool 注入 / 拦截 / hold / 非流式子调用 / result 回填 / stream 恢复），与 Anthropic ingress 共享同一 canonical transcript 与 orchestration 核心，不 fork 业务流。
+- [x] **OAI-03**: OpenAI ingress 上的 tool-call 往返保真：`tool_calls`（id/name/arguments，含 streaming 分片 arguments 与单 chunk 多 tool-call）与 `role: tool` 回填正确映射到 canonical transcript 并可逆渲染。
+- [x] **OAI-04**: OpenAI ingress 上 advisor orchestration 全链路可用（advisor tool 注入 / 拦截 / hold / 非流式子调用 / result 回填 / stream 恢复），与 Anthropic ingress 共享同一 canonical transcript 与 orchestration 核心，不 fork 业务流。
 - [ ] **OAI-05**: OpenAI ingress 的错误以 OpenAI 协议 shape 返回（error object / SSE terminal error frame），不泄漏 Anthropic 或 gateway 内部事件命名。
 
 ### Persistent Ledger (PERS)
@@ -105,8 +105,8 @@ Which phases cover which requirements.
 | PROV-03 | Phase 8 — Provider Presets & Tool Normalization | Complete |
 | OAI-01 | Phase 9 — OpenAI Chat Completions Ingress | Pending |
 | OAI-02 | Phase 9 — OpenAI Chat Completions Ingress | Pending |
-| OAI-03 | Phase 9 — OpenAI Chat Completions Ingress | Pending |
-| OAI-04 | Phase 9 — OpenAI Chat Completions Ingress | Pending |
+| OAI-03 | Phase 9 — OpenAI Chat Completions Ingress | Complete |
+| OAI-04 | Phase 9 — OpenAI Chat Completions Ingress | Complete |
 | OAI-05 | Phase 9 — OpenAI Chat Completions Ingress | Pending |
 | SCHM-01 | Phase 10 — Advisor Schema Modes | Pending |
 | SCHM-02 | Phase 10 — Advisor Schema Modes | Pending |

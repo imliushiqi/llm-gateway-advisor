@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import os
-
 import pytest
 
 from llm_gateway_advisor.adapters.base import AdapterError, AdapterMessageRequest, AdapterUsage

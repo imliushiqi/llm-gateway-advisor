@@ -8,6 +8,7 @@ from typing import Any, Literal
 from uuid import uuid4
 
 from fastapi import Header, Request
+from fastapi.sse import EventSourceResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 from starlette.responses import JSONResponse
 
@@ -25,7 +26,7 @@ from llm_gateway_advisor.ingress.messages import (
     forwarded_headers_from_allowlist,
 )
 from llm_gateway_advisor.ledger.base import LedgerContext
-from llm_gateway_advisor.services.gateway import GatewayRequest, GatewayResponse, complete
+from llm_gateway_advisor.services.gateway import GatewayRequest, GatewayResponse, GatewayStreamEvent, complete, stream
 from llm_gateway_advisor.transcript.conversion import build_transcript_from_openai_messages
 
 
@@ -137,10 +138,8 @@ class ChatCompletionsRequest(BaseModel):
         return value
 
     @model_validator(mode="after")
-    def validate_non_stream_subset(self) -> "ChatCompletionsRequest":
-        if self.stream:
-            raise ValueError("streaming is not supported by this endpoint yet")
-        if self.stream_options is not None:
+    def validate_stream_subset(self) -> "ChatCompletionsRequest":
+        if self.stream_options is not None and not self.stream:
             raise ValueError("stream_options require streaming support")
         if self.max_completion_tokens is not None and self.max_tokens is not None:
             raise ValueError("max_completion_tokens and max_tokens cannot both be set")
@@ -191,7 +190,7 @@ def _gateway_request_from_chat_completions(
         client_model_alias=body.model,
         transcript=build_transcript_from_openai_messages(messages, request_id=request_id),
         max_tokens=body.max_completion_tokens if body.max_completion_tokens is not None else body.max_tokens,
-        stream=False,
+        stream=body.stream,
         temperature=body.temperature,
         stop_sequences=stops,
         forwarded_headers=forwarded_headers,
@@ -284,11 +283,156 @@ def _render_chat_completion_response(response: GatewayResponse, model: str, requ
     }
 
 
+def _stream_chunk(
+    *,
+    response_id: str,
+    model: str,
+    choices: list[dict[str, Any]],
+    usage: AdapterUsage | None = None,
+) -> dict[str, Any]:
+    return {
+        "id": response_id,
+        "object": "chat.completion.chunk",
+        "created": 0,
+        "model": model,
+        "choices": choices,
+        "usage": _usage(usage) if usage is not None else None,
+    }
+
+
+class _OpenAIStreamRenderer:
+    def __init__(self, model: str) -> None:
+        self.model = model
+        self.response_id: str | None = None
+        self.started = False
+        self.tool_indices: dict[str, int] = {}
+        self.pending_tool_calls: list[dict[str, Any]] = []
+        self.pending_tool_fragments: list[dict[str, Any]] = []
+        self.next_tool_index = 0
+        self.terminal_usage: AdapterUsage | None = None
+
+    def _response_id(self, event: GatewayStreamEvent) -> str:
+        if self.response_id is None:
+            self.response_id = event.message_id or f"chatcmpl_{uuid4().hex}"
+        return self.response_id
+
+    def render(self, event: GatewayStreamEvent) -> list[dict[str, Any]]:
+        response_id = self._response_id(event)
+        if event.kind == "message_delta":
+            if event.usage is not None:
+                self.terminal_usage = event.usage
+            return []
+        if event.kind == "content_block_start" and event.block_type == "text":
+            return []
+        if event.kind == "content_block_delta" and event.delta is not None and "text" in event.delta:
+            if self.pending_tool_calls:
+                return []
+            text = str(event.delta["text"])
+            delta: dict[str, Any] = {"content": text}
+            if not self.started:
+                delta = {"role": "assistant", **delta}
+                self.started = True
+            return [_stream_chunk(response_id=response_id, model=self.model, choices=[{"index": 0, "delta": delta, "finish_reason": None}])]
+        if event.kind == "content_block_start" and event.block_type == "tool_use" and event.delta is not None:
+            name = event.delta.get("name") or event.delta.get("tool_name")
+            if name == "advisor":
+                return []
+            call_id = event.tool_use_id
+            if not isinstance(call_id, str) or not call_id or not isinstance(name, str) or not name:
+                raise GatewayError(
+                    error_type=PROVIDER_CONTRACT_ERROR,
+                    message="Provider response did not match the expected contract.",
+                    status_code=502,
+                )
+            index = self.tool_indices.setdefault(call_id, self.next_tool_index)
+            if index == self.next_tool_index:
+                self.next_tool_index += 1
+            arguments = event.delta.get("input", "")
+            if not isinstance(arguments, str):
+                arguments = json.dumps(arguments, separators=(",", ":"))
+            tool_call = {
+                "index": index,
+                "id": call_id,
+                "type": "function",
+                "function": {"name": name, "arguments": arguments},
+            }
+            self.pending_tool_calls.append(tool_call)
+            return []
+        if event.kind == "content_block_delta" and event.block_type != "tool_result" and event.delta is not None:
+            call_id = event.tool_use_id
+            if self.pending_tool_calls:
+                calls = self.pending_tool_calls
+                self.pending_tool_calls = []
+                self.pending_tool_fragments.append(
+                    {"index": self.tool_indices[call_id], "function": {"arguments": str(event.delta.get("partial_json") or "")}}
+                )
+                delta: dict[str, Any] = {"tool_calls": calls}
+                if not self.started:
+                    delta = {"role": "assistant", "content": None, **delta}
+                    self.started = True
+                return [_stream_chunk(response_id=response_id, model=self.model, choices=[{"index": 0, "delta": delta, "finish_reason": None}])]
+            call_id = event.tool_use_id
+            arguments = event.delta.get("partial_json")
+            if isinstance(call_id, str) and call_id in self.tool_indices and isinstance(arguments, str):
+                self.pending_tool_fragments.append({"index": self.tool_indices[call_id], "function": {"arguments": arguments}})
+                if len(self.pending_tool_fragments) < len(self.tool_indices):
+                    return []
+                fragments = self.pending_tool_fragments
+                self.pending_tool_fragments = []
+                return [
+                    _stream_chunk(
+                        response_id=response_id,
+                        model=self.model,
+                        choices=[
+                            {
+                                "index": 0,
+                                "delta": {"tool_calls": fragments},
+                                "finish_reason": None,
+                            }
+                        ],
+                    )
+                ]
+        if event.kind == "message_stop":
+            finish_reason = _finish_reason(event.stop_reason, "")
+            return [_stream_chunk(response_id=response_id, model=self.model, choices=[{"index": 0, "delta": {}, "finish_reason": finish_reason}])]
+        return []
+
+
+async def _create_chat_completions_stream(
+    gateway_request: GatewayRequest,
+    model: str,
+    settings: Any,
+    adapters: Mapping[str, Any],
+    *,
+    adapter_registry: Any,
+    ledger: Any,
+    include_usage: bool,
+) -> EventSourceResponse:
+    gateway_events = await stream(
+        gateway_request,
+        settings,
+        adapters,
+        adapter_registry=adapter_registry,
+        ledger=ledger,
+    )
+    renderer = _OpenAIStreamRenderer(model)
+
+    async def sse_event_generator() -> Any:
+        async for event in gateway_events:
+            for chunk in renderer.render(event):
+                yield f"data: {json.dumps(chunk, separators=(',', ':'))}\n\n"
+        if renderer.response_id is not None and include_usage:
+            yield f"data: {json.dumps(_stream_chunk(response_id=renderer.response_id, model=model, choices=[], usage=renderer.terminal_usage or AdapterUsage()), separators=(',', ':'))}\n\n"
+        yield "data: [DONE]\n\n"
+
+    return EventSourceResponse(sse_event_generator())
+
+
 async def create_chat_completion(
     raw_body: dict[str, Any],
     request: Request,
     authorization: str | None = Header(default=None, alias="Authorization"),
-) -> JSONResponse:
+) -> JSONResponse | EventSourceResponse:
     """Handle strict, non-streaming OpenAI Chat Completions requests."""
 
     request_id = request.headers.get("x-request-id") or str(uuid4())
@@ -308,16 +452,27 @@ async def create_chat_completion(
                 request_id=request_id,
             ) from exc
         ledger_context = await _ledger_context(raw_body, request)
-        response = await complete(
-            _gateway_request_from_chat_completions(
-                request_id,
-                body,
-                ledger_context,
-                forwarded_headers=forwarded_headers_from_allowlist(
-                    request.headers,
-                    request.app.state.settings.ingress.auth_header_allowlist,
-                ),
+        gateway_request = _gateway_request_from_chat_completions(
+            request_id,
+            body,
+            ledger_context,
+            forwarded_headers=forwarded_headers_from_allowlist(
+                request.headers,
+                request.app.state.settings.ingress.auth_header_allowlist,
             ),
+        )
+        if body.stream:
+            return await _create_chat_completions_stream(
+                gateway_request,
+                body.model,
+                request.app.state.settings,
+                request.app.state.adapters,
+                adapter_registry=getattr(request.app.state, "adapter_registry", None),
+                ledger=request.app.state.ledger,
+                include_usage=body.stream_options.include_usage if body.stream_options is not None else False,
+            )
+        response = await complete(
+            gateway_request,
             request.app.state.settings,
             request.app.state.adapters,
             adapter_registry=getattr(request.app.state, "adapter_registry", None),

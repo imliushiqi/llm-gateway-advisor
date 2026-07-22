@@ -175,7 +175,7 @@ def test_chat_completions_streams_shared_advisor_hold_and_resume_without_markers
             AdapterStreamEvent(event_type="content_block_delta", block_index=0, delta={"text": "Before advice. "}),
             AdapterStreamEvent(event_type="content_block_stop", block_index=0, block_type="text"),
             AdapterStreamEvent(event_type="content_block_start", block_index=1, block_type="tool_use", tool_use_id="advisor_call", delta={"name": "advisor"}),
-            AdapterStreamEvent(event_type="content_block_delta", block_index=1, tool_use_id="advisor_call", delta={"partial_json": '{"question":"review"}'}),
+            AdapterStreamEvent(event_type="content_block_delta", block_index=1, tool_use_id="advisor_call", delta={"partial_input": {"question": "review"}}),
             AdapterStreamEvent(event_type="content_block_stop", block_index=1, block_type="tool_use", tool_use_id="advisor_call"),
             AdapterStreamEvent(event_type="content_block_start", block_index=2, block_type="text"),
             AdapterStreamEvent(event_type="content_block_delta", block_index=2, delta={"text": "After advice."}),

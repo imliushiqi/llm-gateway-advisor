@@ -26,7 +26,7 @@ from llm_gateway_advisor.ingress.errors import (
     ROUTE_NOT_FOUND,
     UNSUPPORTED_FEATURE,
 )
-from llm_gateway_advisor.ledger.session import SessionLedger
+from llm_gateway_advisor.ledger.base import SessionStore
 from llm_gateway_advisor.observability.logging import get_logger, log_event
 from llm_gateway_advisor.services.streaming import AdvisorToolBlock, orchestrate_stream
 from llm_gateway_advisor.transcript.conversion import transcript_to_adapter_request
@@ -186,7 +186,7 @@ async def stream(
     adapters: Mapping[str, ProviderAdapter],
     *,
     adapter_registry: AdapterRegistry | None = None,
-    ledger: SessionLedger | None = None,
+    ledger: SessionStore | None = None,
 ) -> AsyncIterator[GatewayStreamEvent]:
     """Execute a streaming request through the protocol-neutral gateway."""
 
@@ -288,7 +288,7 @@ async def complete(
     adapters: Mapping[str, ProviderAdapter],
     *,
     adapter_registry: AdapterRegistry | None = None,
-    ledger: SessionLedger | None = None,
+    ledger: SessionStore | None = None,
 ) -> GatewayResponse:
     """Execute a validated non-streaming request through the shared gateway."""
 
@@ -366,7 +366,7 @@ async def complete(
     )
     usage_summary = aggregator.summary()
     if ledger is not None and request.session_id is not None:
-        ledger.append_finalized(
+        await ledger.append_finalized(
             request.session_id,
             _transcript_summary(len(request.transcript.messages) + 1, adapter_response),
             _safe_mapping(usage_summary),

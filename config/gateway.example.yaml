@@ -43,6 +43,8 @@ observability:
   usage_metadata_mode: provider-reported
 
 ledger:
+  backend: sqlite
+  database_path: ~/.local/share/llm-gateway-advisor/ledger.db
   metadata_identity_fields:
     - thread_id
   user_identity_fields:

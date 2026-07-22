@@ -109,8 +109,8 @@ def test_create_app_without_explicit_settings_uses_default_routes(monkeypatch):
     assert app.state.checkpointer is not None
 
 
-def test_create_app_wires_ledger_max_entries_from_settings() -> None:
-    settings = Settings(ledger={"max_entries": 2})
+def test_create_app_honors_explicit_memory_ledger_settings() -> None:
+    settings = Settings(ledger={"backend": "memory", "max_entries": 2})
 
     app = create_app(settings=settings)
 

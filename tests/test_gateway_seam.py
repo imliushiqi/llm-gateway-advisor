@@ -341,8 +341,9 @@ async def test_complete_awaits_one_terminal_store_append(message_fixture_dir: Pa
 @pytest.mark.asyncio
 async def test_complete_finalizes_only_safe_ledger_metadata(message_fixture_dir: Path) -> None:
     adapter = FakeProviderAdapter(fixture_dir=message_fixture_dir, fixture_id="non_stream_text_minimal")
-    ledger = SessionLedger()
-    session_id = ledger.resolve_or_create({"thread_id": "thread_123"}).gateway_session_id
+    ledger = MemorySessionStore()
+    session_id = (await ledger.context_for_request({"thread_id": "thread_123"})).gateway_session_id
+    assert session_id is not None
     request = GatewayRequest(
         request_id="req_gateway",
         client_model_alias="gateway-alias",
@@ -354,7 +355,7 @@ async def test_complete_finalizes_only_safe_ledger_metadata(message_fixture_dir:
 
     await complete(request, _gateway_settings(), {}, adapter_registry=RecordingRegistry(adapter), ledger=ledger)
 
-    entry = ledger.context_for(session_id).entry
+    entry = (await ledger.context_for(session_id)).entry
     assert entry is not None
     assert entry.transcript_summary == {
         "message_count": 2,

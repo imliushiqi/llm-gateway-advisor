@@ -19,7 +19,8 @@ from llm_gateway_advisor.ingress.errors import (
     PROVIDER_CONTRACT_ERROR,
     UNSUPPORTED_FEATURE,
 )
-from llm_gateway_advisor.ledger.session import LedgerContext, metadata_identity_from_body
+from llm_gateway_advisor.ledger.base import LedgerContext
+from llm_gateway_advisor.ledger.session import metadata_identity_from_body
 from llm_gateway_advisor.observability.logging import get_logger, log_event
 from llm_gateway_advisor.services.messages import _message_param_to_mapping, _system_to_provider_value
 from llm_gateway_advisor.transcript.conversion import build_transcript_from_messages
@@ -166,7 +167,7 @@ def forwarded_headers_from_allowlist(headers: Headers, allowlist: list[str]) -> 
     }
 
 
-def _ledger_context(raw_body: dict[str, Any], request: Request) -> LedgerContext:
+async def _ledger_context(raw_body: dict[str, Any], request: Request) -> LedgerContext:
     ledger = request.app.state.ledger
     settings = request.app.state.settings
     identity = metadata_identity_from_body(
@@ -174,7 +175,7 @@ def _ledger_context(raw_body: dict[str, Any], request: Request) -> LedgerContext
         settings.ledger.metadata_identity_fields,
         settings.ledger.user_identity_fields,
     )
-    return ledger.context_for_request(identity, inbound_headers=request.headers)
+    return await ledger.context_for_request(identity, inbound_headers=request.headers)
 
 
 def _gateway_request_from_messages(
@@ -262,7 +263,7 @@ async def create_message(
                 status_code=400,
                 request_id=request_id,
             ) from exc
-        ledger_context = _ledger_context(raw_body, request)
+        ledger_context = await _ledger_context(raw_body, request)
         log_event(logger, "request.start", request_id=request_id, route_alias=body.model)
         if body.stream:
             response = await _create_streaming_response(

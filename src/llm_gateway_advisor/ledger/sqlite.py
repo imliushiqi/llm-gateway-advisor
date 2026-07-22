@@ -45,6 +45,7 @@ class SQLiteSessionStore:
         if self._connection is not None:
             return
 
+        self.database_path.parent.mkdir(parents=True, exist_ok=True)
         connection = await aiosqlite.connect(self.database_path)
         try:
             await connection.execute("PRAGMA foreign_keys = ON")

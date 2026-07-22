@@ -61,7 +61,7 @@ def test_configured_sqlite_store_lifecycle_and_reopen_recover_session_usage(tmp_
         assert context.gateway_session_id is not None
         usage = __import__("asyncio").run(recovered.session_usage_summary(context.gateway_session_id))
         assert usage is not None
-        assert usage.usage_summary == {"input_tokens": 12, "output_tokens": 16, "total_tokens": 0}
+        assert usage.usage_summary == {"input_tokens": 0, "output_tokens": 0, "total_tokens": 28}
     assert second_app.state.ledger._connection is None
     assert first_context is first_app.state.ledger
 

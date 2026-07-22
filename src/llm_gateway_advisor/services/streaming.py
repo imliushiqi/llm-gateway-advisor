@@ -15,7 +15,7 @@ from llm_gateway_advisor.adapters.base import (
     AdapterStreamEvent,
     ProviderAdapter,
 )
-from llm_gateway_advisor.ledger.session import SessionLedger
+from llm_gateway_advisor.ledger.base import SessionStore
 from llm_gateway_advisor.observability.logging import (
     EVENT_ADVISOR_HOLD,
     EVENT_ADVISOR_RESULT,
@@ -170,7 +170,7 @@ async def orchestrate_stream(
     executor_model: str | None = None,
     advisor_provider: str | None = None,
     advisor_model: str | None = None,
-    ledger: SessionLedger | None = None,
+    ledger: SessionStore | None = None,
     session_id: str | None = None,
     request_message_count: int = 0,
     runtime_context: object | None = None,
@@ -266,7 +266,7 @@ async def orchestrate_stream(
                 roles.append({"role": "executor", "provider": executor_provider, "model": executor_model})
             if advisor_provider is not None and advisor_model is not None:
                 roles.append({"role": "advisor", "provider": advisor_provider, "model": advisor_model})
-            ledger.append_finalized(
+            await ledger.append_finalized(
                 session_id,
                 transcript_summary,
                 _safe_mapping(summary),

@@ -5,9 +5,9 @@ from __future__ import annotations
 import os
 import re
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ALIAS_PATTERN = re.compile(r"^[a-z0-9._-]+$")
@@ -52,7 +52,14 @@ class ObservabilityConfig(BaseModel):
 
 
 class LedgerConfig(BaseModel):
-    """Request body metadata identity settings for the process-local ledger."""
+    """Configured session storage backend and request identity settings."""
+
+    backend: Literal["sqlite", "memory"] = "sqlite"
+    database_path: Path = Field(default_factory=lambda: Path.home() / ".local" / "share" / "llm-gateway-advisor" / "ledger.db")
+    @field_validator("database_path", mode="before")
+    @classmethod
+    def expand_database_path(cls, value: str | Path) -> Path:
+        return Path(value).expanduser()
 
     metadata_identity_fields: list[str] = Field(default_factory=lambda: ["thread_id"])
     user_identity_fields: list[str] = Field(default_factory=lambda: ["user_id", "user"])

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ast
 from dataclasses import FrozenInstanceError, fields, is_dataclass
 from pathlib import Path
 from typing import get_type_hints
@@ -23,6 +24,29 @@ from llm_gateway_advisor.ledger.memory import MemorySessionStore
 from llm_gateway_advisor.ledger.session import SessionLedger
 from llm_gateway_advisor.services.gateway import GatewayRequest, GatewayResponse, GatewayStreamEvent, complete, stream
 from llm_gateway_advisor.transcript.conversion import build_transcript_from_messages
+
+
+def _if_test_names(source: str) -> set[str]:
+    return {
+        node.test.id
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.If) and isinstance(node.test, ast.Name)
+    }
+
+
+def test_gateway_keeps_one_mode_agnostic_orchestrator_dispatch() -> None:
+    source_root = Path("src/llm_gateway_advisor")
+    gateway_source = (source_root / "services/gateway.py").read_text()
+
+    assert gateway_source.count("orchestrate_stream(") == 1
+    assert len(list((source_root / "services").glob("*stream*.py"))) == 1
+    for source_path in [
+        source_root / "services/streaming.py",
+        *(source_root / "adapters").glob("*.py"),
+        *(source_root / "ledger").glob("*.py"),
+        *(source_root / "ingress").glob("*.py"),
+    ]:
+        assert "high_fidelity" not in _if_test_names(source_path.read_text()), source_path
 
 
 def test_gateway_request_exposes_protocol_neutral_execution_fields() -> None:

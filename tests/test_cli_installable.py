@@ -23,6 +23,15 @@ def _write_config(path: Path, *, route_name: str) -> Path:
                 "    advisor:",
                 "      provider: advisor",
                 "      model: advisor-model",
+                "providers:",
+                "  executor:",
+                "    enabled: true",
+                "    adapter: anthropic",
+                "    base_url: https://api.example.com",
+                "  advisor:",
+                "    enabled: true",
+                "    adapter: anthropic",
+                "    base_url: https://api.example.com",
             ]
         ),
         encoding="utf-8",
@@ -116,7 +125,7 @@ def test_normal_commands_accept_config_and_serve_constructs_real_app(
     assert captured["port"] == 9010
     assert "selected" in captured["settings"].routes  # type: ignore[union-attr]
 
-    assert cli.main(["validate-config", "--config", str(config)]) == 1
+    assert cli.main(["validate-config", "--config", str(config)]) == 0
     assert cli.main(["smoke", "--config", str(config)]) != 0
 
 

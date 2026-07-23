@@ -172,7 +172,10 @@ def _load_yaml_mapping_text(text: str, source: str) -> dict[str, Any]:
     except ImportError as exc:  # pragma: no cover - exercised only without PyYAML
         raise RuntimeError("YAML config loading requires PyYAML in the execution environment") from exc
 
-    data = yaml.safe_load(text)
+    try:
+        data = yaml.safe_load(text)
+    except yaml.YAMLError as exc:
+        raise ValueError(f"settings file contains invalid YAML: {source}") from exc
     if not isinstance(data, dict):
         raise ValueError(f"settings file must contain a mapping: {source}")
     return data

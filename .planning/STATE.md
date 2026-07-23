@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 10-01-PLAN.md; ready for 10-02-PLAN.md
-last_updated: "2026-07-23T00:07:24Z"
-last_activity: 2026-07-23 -- Phase 10 Plan 01 completed (277 tests)
+stopped_at: Completed 10-02-PLAN.md; ready for 10-03-PLAN.md
+last_updated: "2026-07-23T00:16:39Z"
+last_activity: 2026-07-23 -- Phase 10 Plan 02 completed (287 tests)
 progress:
   total_phases: 7
   completed_phases: 5
@@ -26,9 +26,9 @@ See: `.planning/PROJECT.md` (updated 2026-07-23)
 ## Current Position
 
 Phase: 10
-Plan: 02
-Status: 10-01 complete — ready for 10-02
-Last activity: 2026-07-23 -- Phase 10 Plan 01 policy/config contract completed (277 tests)
+Plan: 03
+Status: 10-02 complete — ready for 10-03
+Last activity: 2026-07-23 -- Phase 10 Plan 02 policy wiring and native adapter rendering completed (287 tests)
 
 Progress: [██████████] 100%
 
@@ -84,6 +84,7 @@ Progress: [██████████] 100%
 - P9 OpenAI budget terminal: a started stream emits one sanitized `chat.completion.chunk` error frame with `finish_reason: error`, then closes without a usage chunk or `[DONE]`.
 - P10 follows both tool surfaces; `AdvisorSchemaPolicy` must not fork orchestration.
 - P10 policy/config: behavioral returns the exact legacy logical descriptor; high_fidelity is the gateway-owned `advisor-tool-schema/v1` strict generic custom-tool subset with closed local `question` validation, while Settings defaults behavioral and fails closed through Pydantic Literal plus offline validation.
+- P10 shared wiring: resolve policy only in `gateway.stream()`, keep `GatewayRequest` field-stable and one `orchestrate_stream()` workflow, route strict validation failures through its correlated recovery, and render the injected advisor natively at each provider adapter boundary.
 - P11 closes with installable CLI and OpenCode acceptance; Codex remains deferred pending a Responses-wire spike.
 
 ### Pending Todos
@@ -107,5 +108,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-07-23
-Stopped at: Completed 10-01-PLAN.md; ready for 10-02-PLAN.md
-Resume file: .planning/phases/10-advisor-schema-modes/10-02-PLAN.md
+Stopped at: Completed 10-02-PLAN.md; ready for 10-03-PLAN.md
+Resume file: .planning/phases/10-advisor-schema-modes/10-03-PLAN.md

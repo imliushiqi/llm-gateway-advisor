@@ -167,7 +167,7 @@ Plans:
 Plans:
 
 - [x] 10-01-PLAN.md — Define immutable advisor schema policy and fail-closed operator configuration.
-- [ ] 10-02-PLAN.md — Wire policy through the shared gateway without forking orchestration.
+- [x] 10-02-PLAN.md — Wire policy through the shared gateway without forking orchestration.
 - [ ] 10-03-PLAN.md — Add dual-ingress versioned schema fixtures and contract coverage.
 
 ### Phase 11: Installable CLI & Agent Acceptance
@@ -204,7 +204,7 @@ Plans:
 | P7. Hard Budget Enforcement | v2.0 | 3/3 | Complete | 2026-07-23 |
 | P8. Provider Presets & Tool Normalization | v2.0 | 3/3 | Complete | 2026-07-22 |
 | P9. OpenAI Chat Completions Ingress | v2.0 | 4/4 | Complete | 2026-07-23 |
-| P10. Advisor Schema Modes | v2.0 | 1/3 | In progress | - |
+| P10. Advisor Schema Modes | v2.0 | 2/3 | In progress | - |
 | P11. Installable CLI & Agent Acceptance | v2.0 | 0/TBD | Not started | - |
 
 ## Requirement Coverage

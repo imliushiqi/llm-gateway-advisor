@@ -4,6 +4,7 @@ import pytest
 
 from llm_gateway_advisor.adapters.base import AdapterError, AdapterMessageRequest, AdapterUsage
 from llm_gateway_advisor.adapters.openai_compatible import OpenAICompatibleAdapter
+from llm_gateway_advisor.services.advisor_schema import AdvisorSchemaMode, AdvisorSchemaPolicy
 
 
 def _request(*, stream: bool = False, tools: list[dict[str, object]] | None = None) -> AdapterMessageRequest:
@@ -160,6 +161,32 @@ async def test_openai_compatible_adapter_complete_maps_litellm_response_to_contr
     assert response.usage.output_tokens == 8
     assert response.usage.total_tokens == 13
     assert client.calls[0]["model"] == "upstream-model-alias"
+
+
+@pytest.mark.asyncio
+async def test_openai_compatible_adapter_renders_logical_advisor_as_native_function_tool() -> None:
+    client = StubLiteLLMClient()
+    adapter = OpenAICompatibleAdapter(client=client)
+    advisor = {
+        **AdvisorSchemaPolicy(AdvisorSchemaMode.HIGH_FIDELITY).tool_definition(),
+        "schema_version": "advisor-tool-schema/v1",
+        "beta_field": "not-forwarded",
+    }
+    client_tool = {"type": "function", "function": {"name": "read_file", "parameters": {"type": "object"}}}
+
+    await adapter.complete(_request(tools=[client_tool, advisor]))
+
+    assert client.calls[0]["tools"] == [
+        client_tool,
+        {
+            "type": "function",
+            "function": {
+                "name": "advisor",
+                "description": "Consult the advisor model for strategic guidance",
+                "parameters": AdvisorSchemaPolicy(AdvisorSchemaMode.HIGH_FIDELITY).tool_definition()["input_schema"],
+            },
+        },
+    ]
 
 
 @pytest.mark.asyncio

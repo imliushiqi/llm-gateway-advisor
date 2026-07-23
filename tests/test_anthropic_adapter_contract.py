@@ -4,9 +4,10 @@ import pytest
 
 from llm_gateway_advisor.adapters.anthropic import AnthropicAdapter
 from llm_gateway_advisor.adapters.base import AdapterError, AdapterMessageRequest, AdapterUsage
+from llm_gateway_advisor.services.advisor_schema import AdvisorSchemaMode, AdvisorSchemaPolicy
 
 
-def _request(*, stream: bool = False) -> AdapterMessageRequest:
+def _request(*, stream: bool = False, tools: list[dict[str, object]] | None = None, tool_choice: object | None = None) -> AdapterMessageRequest:
     return AdapterMessageRequest(
         request_id="req_anthropic",
         client_model_alias="glm51-with-gpt55-advisor",
@@ -14,6 +15,10 @@ def _request(*, stream: bool = False) -> AdapterMessageRequest:
         messages=[{"role": "user", "content": "hello"}],
         max_tokens=64,
         stream=stream,
+        metadata={
+            **({"tools": tools} if tools is not None else {}),
+            **({"tool_choice": tool_choice} if tool_choice is not None else {}),
+        },
     )
 
 
@@ -51,6 +56,31 @@ def test_anthropic_adapter_capabilities_cover_r14_contract() -> None:
     assert capabilities.supports_usage_metadata is True
     assert capabilities.supports_error_normalization is True
     assert capabilities.provider_family == "anthropic"
+
+
+@pytest.mark.asyncio
+async def test_anthropic_adapter_renders_only_logical_advisor_as_native_custom_tool() -> None:
+    client = StubAnthropicClient()
+    adapter = AnthropicAdapter(client=client)
+    advisor = {
+        **AdvisorSchemaPolicy(AdvisorSchemaMode.HIGH_FIDELITY).tool_definition(),
+        "schema_version": "advisor-tool-schema/v1",
+        "beta_field": "not-forwarded",
+    }
+    client_tool = {"type": "function", "function": {"name": "read_file", "parameters": {"type": "object"}}}
+
+    await adapter.complete(_request(tools=[client_tool, advisor], tool_choice={"type": "function", "function": {"name": "read_file"}}))
+
+    assert client.calls[0]["tools"] == [
+        client_tool,
+        {
+            "type": "custom",
+            "name": "advisor",
+            "description": "Consult the advisor model for strategic guidance",
+            "input_schema": AdvisorSchemaPolicy(AdvisorSchemaMode.HIGH_FIDELITY).tool_definition()["input_schema"],
+        },
+    ]
+    assert "tool_choice" not in client.calls[0]
 
 
 @pytest.mark.asyncio

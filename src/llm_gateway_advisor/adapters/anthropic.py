@@ -116,6 +116,9 @@ class AnthropicAdapter:
             kwargs["temperature"] = request.temperature
         if request.stop_sequences is not None:
             kwargs["stop_sequences"] = list(request.stop_sequences)
+        tools = request.metadata.get("tools")
+        if isinstance(tools, list):
+            kwargs["tools"] = [_render_anthropic_tool(tool) for tool in tools]
         return kwargs
 
     def _response_from_raw(self, raw: object) -> AdapterMessageResponse:
@@ -145,6 +148,22 @@ class AnthropicAdapter:
             stop_reason=data.get("stop_reason") if isinstance(data.get("stop_reason"), str) else None,
             usage=self.extract_usage(data.get("usage")),
         )
+
+
+def _render_anthropic_tool(tool: object) -> object:
+    if not isinstance(tool, Mapping) or tool.get("name") != "advisor":
+        return tool
+    name = tool.get("name")
+    description = tool.get("description")
+    input_schema = tool.get("input_schema")
+    if not isinstance(name, str) or not isinstance(description, str) or not isinstance(input_schema, Mapping):
+        return tool
+    return {
+        "type": "custom",
+        "name": name,
+        "description": description,
+        "input_schema": dict(input_schema),
+    }
 
 
 def _content_blocks(raw: object) -> list[AdapterContentBlock]:

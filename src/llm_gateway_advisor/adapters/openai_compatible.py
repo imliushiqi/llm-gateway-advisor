@@ -156,8 +156,8 @@ class OpenAICompatibleAdapter:
         if request.stop_sequences is not None:
             kwargs["stop"] = list(request.stop_sequences)
         tools = request.metadata.get("tools")
-        if tools is not None:
-            kwargs["tools"] = tools
+        if isinstance(tools, list):
+            kwargs["tools"] = [_render_openai_tool(tool) for tool in tools]
         return kwargs
 
     def _response_from_raw(self, raw: object) -> AdapterMessageResponse:
@@ -269,6 +269,24 @@ class OpenAICompatibleAdapter:
         if usage is not None and not usage_attached:
             events.append(AdapterStreamEvent(event_type="usage", message_id=message_id, usage=usage))
         return events, next_block_index
+
+
+def _render_openai_tool(tool: object) -> object:
+    if not isinstance(tool, Mapping) or tool.get("name") != "advisor":
+        return tool
+    name = tool.get("name")
+    description = tool.get("description")
+    input_schema = tool.get("input_schema")
+    if not isinstance(name, str) or not isinstance(description, str) or not isinstance(input_schema, Mapping):
+        return tool
+    return {
+        "type": "function",
+        "function": {
+            "name": name,
+            "description": description,
+            "parameters": dict(input_schema),
+        },
+    }
 
 
 def _content_blocks(message: Mapping[str, Any] | None) -> list[AdapterContentBlock]:

@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: milestone
-status: executing
-stopped_at: Completed 10-03-PLAN.md; Phase 10 complete
-last_updated: "2026-07-23T00:25:23Z"
-last_activity: 2026-07-23 -- Phase 10 Plan 03 completed (293 tests)
+status: planning
+stopped_at: Phase 10 verified and complete; ready to plan Phase 11
+last_updated: "2026-07-23T08:33:04+08:00"
+last_activity: 2026-07-23 -- Phase 10 verification passed (7/7; 293 tests)
 progress:
   total_phases: 7
   completed_phases: 6
   total_plans: 20
-  completed_plans: 19
-  percent: 76
+  completed_plans: 20
+  percent: 86
 ---
 
 # STATE
@@ -21,14 +21,14 @@ progress:
 See: `.planning/PROJECT.md` (updated 2026-07-23)
 
 **Core value:** 让 Coding Agent 在不绑定单一 provider 的前提下获得跨 provider 的 advisor 编排能力。
-**Current focus:** Phase 10 — Advisor Schema Modes
+**Current focus:** Phase 11 — Installable CLI & Agent Acceptance
 
 ## Current Position
 
-Phase: 10
-Plan: 03
-Status: Phase 10 complete
-Last activity: 2026-07-23 -- Phase 10 Plan 03 dual-ingress advisor mode fixtures and frozen regression guards completed (293 tests)
+Phase: 11
+Plan: Not started
+Status: Phase 10 verified — ready to plan Phase 11
+Last activity: 2026-07-23 -- Phase 10 verification passed (7/7; 293 tests)
 
 Progress: [██████████] 100%
 
@@ -50,7 +50,7 @@ Progress: [██████████] 100%
 | 7 | 3 | - | - |
 | 8 | 3 | - | - |
 | 9 | 4 | - | - |
-| 10 | 3 | 19 min | 6.3 min |
+| 10 | 3 | - | - |
 
 **Recent Trend:**
 
@@ -109,5 +109,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-07-23
-Stopped at: Completed 10-03-PLAN.md; Phase 10 complete
+Stopped at: Phase 10 verified and complete; ready to plan Phase 11
 Resume file: None

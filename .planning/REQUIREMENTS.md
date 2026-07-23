@@ -42,8 +42,8 @@ Requirements for the v2.0 milestone. Each maps to roadmap phases.
 
 ### Advisor Schema Mode (SCHM)
 
-- [ ] **SCHM-01**: Operator 可通过配置选择 advisor schema mode（`behavioral` 默认 / `high_fidelity` opt-in），mode 由单一 `AdvisorSchemaPolicy` 承载，不 fork orchestration 流程。
-- [ ] **SCHM-02**: `high_fidelity` mode 下注入的 advisor tool schema 与拦截/回填行为对齐官方 advisor tool 的严格子集，两种 mode 在两个 ingress 上均有版本化 fixture 验证，且 v1 golden fixtures 不变。
+- [x] **SCHM-01**: Operator 可通过配置选择 advisor schema mode（`behavioral` 默认 / `high_fidelity` opt-in），mode 由单一 `AdvisorSchemaPolicy` 承载，不 fork orchestration 流程。
+- [x] **SCHM-02**: `high_fidelity` mode 下注入 gateway-owned、与 Anthropic 文档化 generic custom-tool contract 对齐的严格子集；拦截/回填行为与该 schema 对齐，两种 mode 在两个 ingress 上均有版本化 fixture 验证，且 v1 golden fixtures 不变。
 
 ### Packaging & CLI (PKG)
 
@@ -108,8 +108,8 @@ Which phases cover which requirements.
 | OAI-03 | Phase 9 — OpenAI Chat Completions Ingress | Complete |
 | OAI-04 | Phase 9 — OpenAI Chat Completions Ingress | Complete |
 | OAI-05 | Phase 9 — OpenAI Chat Completions Ingress | Complete |
-| SCHM-01 | Phase 10 — Advisor Schema Modes | Pending |
-| SCHM-02 | Phase 10 — Advisor Schema Modes | Pending |
+| SCHM-01 | Phase 10 — Advisor Schema Modes | Complete |
+| SCHM-02 | Phase 10 — Advisor Schema Modes | Complete |
 | PKG-01 | Phase 11 — Installable CLI & Agent Acceptance | Pending |
 | PKG-02 | Phase 11 — Installable CLI & Agent Acceptance | Pending |
 | PKG-03 | Phase 11 — Installable CLI & Agent Acceptance | Pending |

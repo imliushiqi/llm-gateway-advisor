@@ -44,10 +44,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     ledger_parser = subparsers.add_parser("ledger", help="inspect the configured durable session ledger")
     ledger_subparsers = ledger_parser.add_subparsers(dest="ledger_command", required=True)
     sessions_parser = ledger_subparsers.add_parser("sessions", help="list redacted ledger sessions")
-    sessions_parser.add_argument("path", nargs="?", help="path to gateway YAML config")
+    sessions_parser.add_argument("path", nargs="?", help="legacy path to gateway YAML config")
+    sessions_parser.add_argument("--config", type=Path, help="path to gateway YAML config")
     session_parser = ledger_subparsers.add_parser("session", help="show redacted usage for one ledger session")
     session_parser.add_argument("gateway_session_id", help="gateway-generated session ID")
-    session_parser.add_argument("path", nargs="?", help="path to gateway YAML config")
+    session_parser.add_argument("path", nargs="?", help="legacy path to gateway YAML config")
+    session_parser.add_argument("--config", type=Path, help="path to gateway YAML config")
 
     args = parser.parse_args(list(argv) if argv is not None else None)
 
@@ -61,7 +63,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         print("offline smoke is not available until Plan 11-02", file=sys.stderr)
         return 1
     if args.command == "ledger":
-        return _inspect_ledger(args.ledger_command, args.path, getattr(args, "gateway_session_id", None))
+        return _inspect_ledger(
+            args.ledger_command,
+            args.config or (Path(args.path) if args.path is not None else None),
+            getattr(args, "gateway_session_id", None),
+        )
     return 2
 
 
@@ -111,10 +117,10 @@ def _validate_config(path: Path | None) -> int:
 
 
 def _inspect_ledger(
-    command: str, path: str | None, gateway_session_id: str | None
+    command: str, path: Path | None, gateway_session_id: str | None
 ) -> int:
     try:
-        settings = load_settings(Path(path) if path is not None else None)
+        settings = load_settings(path)
     except (ConfigPathError, OSError, ValueError):
         print("ledger inspection failed: could not load configuration", file=sys.stderr)
         return 1

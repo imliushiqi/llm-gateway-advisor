@@ -41,7 +41,13 @@ def _validate(settings: Settings) -> list[str]:
     return validate_settings(settings)
 
 
-def test_validation_rejects_enabled_budget_without_allowance() -> None:
+@pytest.mark.parametrize("schema_mode", ["behavioral", "high_fidelity"])
+def test_validation_reports_selected_advisor_schema_mode(schema_mode: str) -> None:
+    diagnostics = _validate(_settings(advisor={"schema_mode": schema_mode}))
+
+    assert f"advisor schema mode: {schema_mode}" in diagnostics
+
+
     settings = _settings()
     object.__setattr__(settings.budget, "enforcement_enabled", True)
 

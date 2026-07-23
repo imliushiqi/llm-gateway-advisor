@@ -5,7 +5,7 @@ import pytest
 from pydantic import ValidationError
 
 from llm_gateway_advisor.app import create_app
-from llm_gateway_advisor.config.settings import BudgetConfig, LedgerConfig, Settings, load_settings
+from llm_gateway_advisor.config.settings import AdvisorConfig, BudgetConfig, LedgerConfig, Settings, load_settings
 
 
 def test_budget_config_defaults_off_and_requires_positive_limit_when_enabled() -> None:
@@ -21,6 +21,17 @@ def test_budget_config_defaults_off_and_requires_positive_limit_when_enabled() -
         BudgetConfig(enforcement_enabled=True, max_session_tokens=0)
     with pytest.raises(ValidationError):
         BudgetConfig(enforcement_enabled=True, max_session_tokens=1_000_000_001)
+
+
+def test_advisor_config_defaults_behavioral_and_rejects_unknown_modes() -> None:
+    settings = Settings()
+
+    assert settings.advisor.schema_mode == "behavioral"
+    assert AdvisorConfig(schema_mode="high_fidelity").schema_mode == "high_fidelity"
+    with pytest.raises(ValidationError):
+        AdvisorConfig(schema_mode="unsupported")
+    with pytest.raises(ValidationError):
+        Settings(advisor={"schema_mode": "unsupported"})
 
 
 def test_ledger_config_defaults_to_sqlite_and_validates_backend(tmp_path: Path) -> None:
@@ -86,6 +97,7 @@ def test_load_settings_reads_example_config_and_environment_token(monkeypatch):
     assert settings.ingress.path == "/v1/messages"
     assert "authorization" in settings.ingress.auth_header_allowlist
     assert settings.observability.redact_secrets is True
+    assert settings.advisor.schema_mode == "behavioral"
 
 
 def test_example_smoke_route_uses_existing_enabled_providers() -> None:

@@ -63,3 +63,8 @@ ledger:
 budget:
   enforcement_enabled: false
   max_session_tokens: null
+
+# Behavioral retains the legacy logical advisor descriptor. high_fidelity is an
+# opt-in gateway-owned strict generic custom-tool subset, not a Claude Code schema.
+advisor:
+  schema_mode: behavioral

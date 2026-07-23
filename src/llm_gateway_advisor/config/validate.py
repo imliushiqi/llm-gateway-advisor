@@ -34,6 +34,7 @@ def validate_settings(settings: Settings) -> list[str]:
     _validate_providers(settings, errors)
     _validate_routes(settings, errors)
     _validate_budget(settings, errors)
+    _validate_advisor_schema(settings, errors)
 
     if errors:
         raise ConfigValidationError(tuple(sorted(errors)))
@@ -47,7 +48,13 @@ def validate_settings(settings: Settings) -> list[str]:
     else:
         diagnostics.append("budget enforcement disabled; provider dispatch remains unchanged")
     diagnostics.append("usage metadata remains provider-reported; budget enforcement is metadata-only")
+    diagnostics.append(f"advisor schema mode: {settings.advisor.schema_mode}")
     return diagnostics
+
+
+def _validate_advisor_schema(settings: Settings, errors: list[str]) -> None:
+    if settings.advisor.schema_mode not in {"behavioral", "high_fidelity"}:
+        errors.append("advisor.schema_mode must be behavioral or high_fidelity")
 
 
 def _validate_budget(settings: Settings, errors: list[str]) -> None:

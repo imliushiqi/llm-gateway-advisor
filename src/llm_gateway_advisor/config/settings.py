@@ -79,6 +79,12 @@ class BudgetConfig(BaseModel):
         return self
 
 
+class AdvisorConfig(BaseModel):
+    """Operator-selected schema compatibility contract for advisor tool injection."""
+
+    schema_mode: Literal["behavioral", "high_fidelity"] = "behavioral"
+
+
 class Settings(BaseSettings):
     """Gateway settings with config-owned routing and optional local auth."""
 
@@ -90,6 +96,7 @@ class Settings(BaseSettings):
     observability: ObservabilityConfig = Field(default_factory=ObservabilityConfig)
     ledger: LedgerConfig = Field(default_factory=LedgerConfig)
     budget: BudgetConfig = Field(default_factory=BudgetConfig)
+    advisor: AdvisorConfig = Field(default_factory=AdvisorConfig)
     gateway_token: str | None = Field(default=None, validation_alias="LLM_GATEWAY_TOKEN")
 
     @model_validator(mode="after")

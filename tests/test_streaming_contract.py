@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import time
 from dataclasses import replace
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -242,6 +244,31 @@ def test_streaming_text_event_ordering_invariants(
     assert names.index("content_block_start") < names.index("content_block_delta")
     assert names.index("content_block_delta") < names.index("content_block_stop")
     assert names.index("message_delta") < names.index("message_stop")
+
+
+def test_streaming_advisor_frozen_fixture_hashes_and_high_fidelity_metadata() -> None:
+    fixture_dir = Path(__file__).parent / "fixtures"
+    frozen_hashes = {
+        fixture_dir / "streaming" / "stream-tool-use-advisor-hold.json": "4ed35366b7a61b9de3b1788ca0799255bd7f1e6a654f7ad3aca2503fd6b29a67",
+        fixture_dir / "chat_completions" / "stream.advisor-hold-resume.json": "6f46486015d475adf56bcd1bb55b09e200d9d788144992d5cf2525210ae7fbe8",
+    }
+    for path, expected_hash in frozen_hashes.items():
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == expected_hash
+
+    high_fidelity = json.loads(
+        (fixture_dir / "streaming" / "stream-tool-use-advisor-hold-high-fidelity.json").read_text()
+    )
+    assert high_fidelity["fixture_contract"] == "advisor-tool-schema/v1"
+    assert high_fidelity["schema_version"] == "advisor-tool-schema/v1"
+    assert high_fidelity["covered_requirements"] == ["SCHM-02"]
+    assert high_fidelity["provider_behavior"]["stream_events"][5]["data"]["partial_input"] == {
+        "question": "Check the risk in this plan."
+    }
+    assert [
+        entry["event"]
+        for entry in high_fidelity["expected_stream"]
+        if entry.get("internal")
+    ] == ["advisor_hold", "advisor_result_injected", "executor_resume"]
 
 
 def test_streaming_advisor_hold_resume_produces_tool_result(

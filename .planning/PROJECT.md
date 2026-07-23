@@ -1,6 +1,6 @@
 # PROJECT
 
-Last updated: 2026-07-23 (v2.0 milestone started)
+Last updated: 2026-07-23 (v2.0 implementation complete; audit closeout)
 
 ## What This Is
 
@@ -53,13 +53,13 @@ v1.0 已于 2026-07-23 shipped（milestone audit passed，25/25 requirements sat
 
 **Target features:**
 
-- OpenAI ingress 兼容层（`POST /v1/chat/completions`，non-streaming + streaming），让 Codex/OpenCode 等 OpenAI-protocol Agent 接入同一 advisor orchestration 闭环。
+- OpenAI ingress 兼容层（`POST /v1/chat/completions`，non-streaming + streaming），让 OpenCode 等 OpenAI-protocol Agent 接入同一 advisor orchestration 闭环；Codex 因依赖 Responses wire compatibility 不在 v2.0 承诺内。
 - 持久化 session ledger / transcript storage（可插拔 backend，默认本地持久化，重启后 session 语义可恢复）。
 - R19 硬性 budget enforcement / cutoff：`enforcement_enabled` 可配置，超限时按协议正确地终止/拒绝并返回结构化错误。
 - Provider 矩阵扩展：DeepSeek / OpenRouter / GLM 等经 OpenAI-compatible adapter 的配置化 preset 与 fixture-backed 验证路径。
 - Advisor schema 兼容度提升：提供更接近官方 advisor schema 的兼容 mode（行为等价仍为底线）。
 - 打包与发行：pip/uvx 可安装、CLI entrypoint（serve / validate-config / smoke）、快速启动的本地开发体验。
-- 更多 Agent 首方验收：Codex / OpenCode 的 fixture-first 离线 smoke 验收路径。
+- 更多 Agent 首方验收：OpenCode 的 Chat Completions fixture-first 离线 smoke 验收路径；Codex 延后至 Responses-wire compatibility spike 后再评估。
 
 **Out-of-band（不计入 v2.0 承诺）：** R25 三项 operator client-integration 确认（真实 Claude Code CLI session / live API key / client-specific headers）仍需 operator 侧真实 credential，保持 out-of-band。
 
@@ -119,7 +119,7 @@ v1.0 实施期决策（从 SUMMARY / 审计提取，带 outcome）：
 
 ### 当前阶段
 
-v2.0（Production-Ready Multi-Agent Gateway）规划中：OpenAI ingress、持久化 ledger、budget enforcement、provider 矩阵、advisor schema 兼容 mode、打包发行、多 Agent 验收。
+v2.0（Production-Ready Multi-Agent Gateway）实现完成，正在进行 milestone audit closeout：OpenAI ingress、持久化 ledger、budget enforcement、provider 矩阵、advisor schema modes、可安装 CLI、OpenCode/Claude Code 离线验收均已交付并通过 phase verification。
 
 ### 已完成
 

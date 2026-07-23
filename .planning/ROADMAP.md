@@ -159,7 +159,7 @@ Plans:
 **Success Criteria** (what must be TRUE):
 
   1. Operator 可选择默认 `behavioral` 或 opt-in `high_fidelity` mode，且一个 `AdvisorSchemaPolicy` 是两种 mode 的唯一 schema / compatibility 决策点。
-  2. `high_fidelity` mode 注入严格官方 advisor tool 子集，并使拦截与回填行为与该 schema 对齐，而不分叉 orchestration 流程。
+  2. `high_fidelity` mode 注入 gateway-owned、与 Anthropic 文档化 generic custom-tool contract 对齐的严格子集，并使拦截与回填行为与该 schema 对齐，而不分叉 orchestration 流程。
   3. 两种 mode 在 Anthropic 和 OpenAI ingress 上均有版本化 fixture 验证，既有 v1 golden fixtures 与 168-test baseline 保持不变且通过。
 
 **Plans**: 3 plans

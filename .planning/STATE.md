@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 10-02-PLAN.md; ready for 10-03-PLAN.md
-last_updated: "2026-07-23T00:16:39Z"
-last_activity: 2026-07-23 -- Phase 10 Plan 02 completed (287 tests)
+stopped_at: Completed 10-03-PLAN.md; Phase 10 complete
+last_updated: "2026-07-23T00:25:23Z"
+last_activity: 2026-07-23 -- Phase 10 Plan 03 completed (293 tests)
 progress:
   total_phases: 7
-  completed_phases: 5
+  completed_phases: 6
   total_plans: 20
-  completed_plans: 18
-  percent: 72
+  completed_plans: 19
+  percent: 76
 ---
 
 # STATE
@@ -27,8 +27,8 @@ See: `.planning/PROJECT.md` (updated 2026-07-23)
 
 Phase: 10
 Plan: 03
-Status: 10-02 complete — ready for 10-03
-Last activity: 2026-07-23 -- Phase 10 Plan 02 policy wiring and native adapter rendering completed (287 tests)
+Status: Phase 10 complete
+Last activity: 2026-07-23 -- Phase 10 Plan 03 dual-ingress advisor mode fixtures and frozen regression guards completed (293 tests)
 
 Progress: [██████████] 100%
 
@@ -36,9 +36,9 @@ Progress: [██████████] 100%
 
 **Velocity:**
 
-- Total v2.0 plans completed: 16
-- Average duration: 13.5 min
-- Total execution time: 217 min
+- Total v2.0 plans completed: 19
+- Average duration: 12.6 min
+- Total execution time: 227 min
 
 **By Phase:**
 
@@ -50,7 +50,7 @@ Progress: [██████████] 100%
 | 7 | 3 | - | - |
 | 8 | 3 | - | - |
 | 9 | 4 | - | - |
-| 10 | 1 | 1 min | 1 min |
+| 10 | 3 | 19 min | 6.3 min |
 
 **Recent Trend:**
 
@@ -85,6 +85,7 @@ Progress: [██████████] 100%
 - P10 follows both tool surfaces; `AdvisorSchemaPolicy` must not fork orchestration.
 - P10 policy/config: behavioral returns the exact legacy logical descriptor; high_fidelity is the gateway-owned `advisor-tool-schema/v1` strict generic custom-tool subset with closed local `question` validation, while Settings defaults behavioral and fails closed through Pydantic Literal plus offline validation.
 - P10 shared wiring: resolve policy only in `gateway.stream()`, keep `GatewayRequest` field-stable and one `orchestrate_stream()` workflow, route strict validation failures through its correlated recovery, and render the injected advisor natively at each provider adapter boundary.
+- P10 acceptance: behavioral and high_fidelity select only through Settings and replay the same shared lifecycle through Messages and Chat Completions; high_fidelity fixtures are additive `advisor-tool-schema/v1` gateway-owned generic custom-tool subset contracts, while SHA-256 guards freeze v1 advisor fixture bytes.
 - P11 closes with installable CLI and OpenCode acceptance; Codex remains deferred pending a Responses-wire spike.
 
 ### Pending Todos
@@ -108,5 +109,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-07-23
-Stopped at: Completed 10-02-PLAN.md; ready for 10-03-PLAN.md
-Resume file: .planning/phases/10-advisor-schema-modes/10-03-PLAN.md
+Stopped at: Completed 10-03-PLAN.md; Phase 10 complete
+Resume file: None

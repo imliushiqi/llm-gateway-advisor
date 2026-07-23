@@ -59,7 +59,8 @@ def provider_error_fixture(message_fixture_dir: Path) -> dict:
 
 
 @pytest.fixture
-def settings() -> Settings:
+def settings(request: pytest.FixtureRequest) -> Settings:
+    schema_mode = getattr(request, "param", "behavioral")
     return Settings(
         routes={
             MODEL_ALIAS: RouteConfig(
@@ -69,6 +70,7 @@ def settings() -> Settings:
         },
         providers={"fake": {"api_key": "sk-test-secret"}},
         gateway_token=None,
+        advisor={"schema_mode": schema_mode},
     )
 
 

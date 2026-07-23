@@ -6,6 +6,7 @@ import time
 from dataclasses import replace
 from typing import Any
 
+import pytest
 from fastapi.sse import ServerSentEvent
 from fastapi.testclient import TestClient
 
@@ -264,9 +265,74 @@ def test_streaming_advisor_hold_resume_produces_tool_result(
         if index > result_index and name == "content_block_start" and data.get("block_type") == "text"
     )
 
-    assert _payload(events, "content_block_start", block_type="tool_use")["delta"]["tool_name"] == "advisor"
+    tool_use = _payload(events, "content_block_start", block_type="tool_use")
+    tool_result = _payload(events, "content_block_start", block_type="tool_result")
+    assert tool_use["delta"]["tool_name"] == "advisor"
+    assert tool_result["tool_use_id"] == tool_use["tool_use_id"]
+    assert tool_result["delta"]["tool_use_id"] == tool_use["tool_use_id"]
     assert tool_stop_index < result_index < resumed_text_index
     assert names[-1] == "message_stop"
+
+
+@pytest.mark.parametrize(
+    ("settings", "mode_fixture"),
+    [
+        pytest.param("behavioral", ("stream-tool-use-advisor-hold.json", "stream_tool_use_advisor_hold"), id="behavioral"),
+        pytest.param(
+            "high_fidelity",
+            ("stream-tool-use-advisor-hold-high-fidelity.json", "stream_tool_use_advisor_hold_high_fidelity"),
+            id="high_fidelity",
+        ),
+    ],
+    indirect=["settings"],
+)
+def test_streaming_advisor_mode_fixture_contract(
+    streaming_client_factory,
+    streaming_fixture_dir,
+    mode_fixture,
+) -> None:
+    fixture_name, fixture_id = mode_fixture
+    fixture = json.loads((streaming_fixture_dir / fixture_name).read_text())
+    client = streaming_client_factory(fixture_id)
+    events = _stream_events(client, fixture)
+    names = [name for name, _ in events]
+    tool_use = _payload(events, "content_block_start", block_type="tool_use")
+    tool_result = _payload(events, "content_block_start", block_type="tool_result")
+
+    assert tool_result["tool_use_id"] == tool_use["tool_use_id"]
+    assert tool_result["delta"]["tool_use_id"] == tool_use["tool_use_id"]
+    assert names[-1] == "message_stop"
+
+
+@pytest.mark.parametrize(
+    ("settings", "mode_fixture"),
+    [
+        pytest.param("behavioral", ("stream-tool-use-advisor-hold.json", "stream_tool_use_advisor_hold"), id="behavioral"),
+        pytest.param(
+            "high_fidelity",
+            ("stream-tool-use-advisor-hold-high-fidelity.json", "stream_tool_use_advisor_hold_high_fidelity"),
+            id="high_fidelity",
+        ),
+    ],
+    indirect=["settings"],
+)
+def test_streaming_advisor_mode_invokes_one_advisor_subcall(
+    streaming_fixture_dir,
+    message_fixture_dir,
+    settings,
+    mode_fixture,
+) -> None:
+    from llm_gateway_advisor.adapters.fake import FakeProviderAdapter
+
+    fixture_name, fixture_id = mode_fixture
+    fixture = json.loads((streaming_fixture_dir / fixture_name).read_text())
+    executor = FakeProviderAdapter(streaming_fixture_dir, fixture_id, provider_name="fake-executor")
+    advisor = FakeProviderAdapter(message_fixture_dir, "non_stream_text_minimal", provider_name="fake-advisor")
+    settings.routes["glm51-with-gpt55-advisor"].advisor.provider = "fake-advisor"
+    events = _stream_events(TestClient(create_app(settings=settings, adapters={"fake": executor, "fake-advisor": advisor})), fixture)
+
+    assert advisor.call_count == 1
+    assert events[-1][0] == "message_stop"
 
 
 def test_streaming_advisor_result_references_correct_tool_use_id(

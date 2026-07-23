@@ -1,0 +1,28 @@
+{
+  "fixture_id": "chat_stream_advisor_hold_resume_high_fidelity",
+  "fixture_contract": "advisor-tool-schema/v1",
+  "schema_version": "advisor-tool-schema/v1",
+  "scenario": "Gateway-owned strict generic custom-tool subset replays through the shared hold/result/resume lifecycle while the OpenAI client wire remains marker-free.",
+  "covered_requirements": ["SCHM-02"],
+  "input": {
+    "path": "/v1/chat/completions",
+    "body": {
+      "model": "glm51-with-gpt55-advisor",
+      "stream": true,
+      "messages": [{"role": "user", "content": "Consult the advisor."}]
+    }
+  },
+  "expected_frames": [
+    {"id": "chatcmpl_advisor_001", "object": "chat.completion.chunk", "created": 0, "model": "glm51-with-gpt55-advisor", "choices": [{"index": 0, "delta": {"role": "assistant", "content": "Before advice. "}, "finish_reason": null}], "usage": null},
+    {"id": "chatcmpl_advisor_001", "object": "chat.completion.chunk", "created": 0, "model": "glm51-with-gpt55-advisor", "choices": [{"index": 0, "delta": {"content": "After advice."}, "finish_reason": null}], "usage": null},
+    {"id": "chatcmpl_advisor_001", "object": "chat.completion.chunk", "created": 0, "model": "glm51-with-gpt55-advisor", "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}], "usage": null},
+    "[DONE]"
+  ],
+  "wire_assertions": [
+    "literal [DONE] terminates the stream",
+    "advisor_hold is absent from client frames",
+    "advisor_result_injected is absent from client frames",
+    "executor_resume is absent from client frames",
+    "tool_use events are absent from client frames"
+  ]
+}

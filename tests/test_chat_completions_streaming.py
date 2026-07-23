@@ -5,6 +5,7 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 
 from llm_gateway_advisor.adapters.base import (
@@ -64,7 +65,7 @@ class StreamingChatAdapter:
         )
 
 
-def _settings() -> Settings:
+def _settings(schema_mode: str = "behavioral") -> Settings:
     return Settings(
         routes={
             MODEL_ALIAS: RouteConfig(
@@ -73,11 +74,17 @@ def _settings() -> Settings:
             )
         },
         providers={"executor": {"api_key": "test"}, "advisor": {"api_key": "test"}},
+        advisor={"schema_mode": schema_mode},
     )
 
 
-def _client(executor: StreamingChatAdapter, advisor: StreamingChatAdapter | None = None) -> TestClient:
-    return TestClient(create_app(settings=_settings(), adapters={"executor": executor, "advisor": advisor or executor}))
+def _client(
+    executor: StreamingChatAdapter,
+    advisor: StreamingChatAdapter | None = None,
+    *,
+    schema_mode: str = "behavioral",
+) -> TestClient:
+    return TestClient(create_app(settings=_settings(schema_mode), adapters={"executor": executor, "advisor": advisor or executor}))
 
 
 def _text_events(message_id: str, text: list[str], *, usage: AdapterUsage | None = None) -> list[AdapterStreamEvent]:
@@ -166,8 +173,18 @@ def test_chat_completions_streams_usage_only_chunk_before_done() -> None:
     assert all(frame == "[DONE]" or frame["usage"] is None for frame in frames[:-2])  # type: ignore[index]
 
 
-def test_chat_completions_streams_shared_advisor_hold_and_resume_without_markers() -> None:
-    fixture = _fixture("stream.advisor-hold-resume.json")
+@pytest.mark.parametrize(
+    ("schema_mode", "fixture_name"),
+    [
+        pytest.param("behavioral", "stream.advisor-hold-resume.json", id="behavioral"),
+        pytest.param("high_fidelity", "stream.advisor-hold-resume-high-fidelity.json", id="high_fidelity"),
+    ],
+)
+def test_chat_completions_advisor_mode_fixture_contract_hides_internal_markers(
+    schema_mode: str,
+    fixture_name: str,
+) -> None:
+    fixture = _fixture(fixture_name)
     executor = StreamingChatAdapter(
         [
             AdapterStreamEvent(event_type="message_start", message_id="chatcmpl_advisor_001"),
@@ -187,8 +204,9 @@ def test_chat_completions_streams_shared_advisor_hold_and_resume_without_markers
     )
     advisor = StreamingChatAdapter([], message_id="advisor_subcall")
 
-    raw, frames = _stream(_client(executor, advisor), fixture)
+    raw, frames = _stream(_client(executor, advisor, schema_mode=schema_mode), fixture)
 
     assert frames == fixture["expected_frames"]
     assert advisor.complete_calls == 1
+    assert frames[-1] == "[DONE]"
     assert {"advisor_hold", "advisor_result_injected", "executor_resume", "content_block_delta", "tool_use"}.isdisjoint(raw)

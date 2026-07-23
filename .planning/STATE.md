@@ -2,10 +2,10 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: milestone
-status: planning
-stopped_at: Completed 11-02-PLAN.md
-last_updated: "2026-07-23T01:28:11.612Z"
-last_activity: 2026-07-23 -- Phase 10 verification passed (7/7; 293 tests)
+status: completed
+stopped_at: Completed 11-03-PLAN.md
+last_updated: "2026-07-23T01:35:54Z"
+last_activity: 2026-07-23 -- Phase 11 dual-agent acceptance completed (310 tests)
 progress:
   total_phases: 7
   completed_phases: 6
@@ -26,9 +26,9 @@ See: `.planning/PROJECT.md` (updated 2026-07-23)
 ## Current Position
 
 Phase: 11
-Plan: Not started
-Status: Phase 10 verified — ready to plan Phase 11
-Last activity: 2026-07-23 -- Phase 10 verification passed (7/7; 293 tests)
+Plan: Complete (3/3)
+Status: Phase 11 execution complete — ready for verification
+Last activity: 2026-07-23 -- Phase 11 dual-agent acceptance completed (310 tests)
 
 Progress: [██████████] 100%
 
@@ -36,27 +36,29 @@ Progress: [██████████] 100%
 
 **Velocity:**
 
-- Total v2.0 plans completed: 19
-- Average duration: 12.6 min
-- Total execution time: 227 min
+- Total v2.0 plans completed: 22
+- Average duration: 12.8 min
+- Total execution time: 243 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| P5–P11 | 15 | 214 min | 14.2 min |
+| P5–P11 | 18 | 230 min | 12.8 min |
 | 5 | 3 | - | - |
 | 6 | 4 | - | - |
 | 7 | 3 | - | - |
 | 8 | 3 | - | - |
 | 9 | 4 | - | - |
 | 10 | 3 | - | - |
+| 11 | 3 | 36 min | 12.0 min |
 
 **Recent Trend:**
 
 - v1.0 delivered 24 plans across P0–P4; v2.0 Phase 5 plans 01–03 established complete protocol-neutral gateway execution for non-streaming and streaming ingress flows.
 
 | Phase 11 P02 | 20min | 2 tasks | 9 files |
+| Phase 11 P03 | 16min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -89,6 +91,8 @@ Progress: [██████████] 100%
 - P10 shared wiring: resolve policy only in `gateway.stream()`, keep `GatewayRequest` field-stable and one `orchestrate_stream()` workflow, route strict validation failures through its correlated recovery, and render the injected advisor natively at each provider adapter boundary.
 - P10 acceptance: behavioral and high_fidelity select only through Settings and replay the same shared lifecycle through Messages and Chat Completions; high_fidelity fixtures are additive `advisor-tool-schema/v1` gateway-owned generic custom-tool subset contracts, while SHA-256 guards freeze v1 advisor fixture bytes.
 - P11 closes with installable CLI and OpenCode acceptance; Codex remains deferred pending a Responses-wire spike.
+- P11 OpenCode acceptance: use an official OpenAI-compatible provider example and test the actual Chat Completions ingress with fixture-injected adapters; do not require an OpenCode binary, credentials, network access, or imply Codex support.
+- P11 Claude documentation: installed CLI commands replace checkout-relative setup while `ANTHROPIC_BASE_URL=http://127.0.0.1:8000` remains the root-base contract.
 - [Phase 11]: Use isolated executor/advisor fixture scopes so FakeProviderAdapter fixture globbing cannot make non_stream_text_minimal ambiguous. — Each fake adapter requires an unambiguous Path.glob fixture directory.
 - [Phase 11]: Use in-process TestClient smoke scenarios and local-wheel uv tool offline execution from a clean cwd; do not bind sockets or permit online fallbacks. — This preserves real ingress coverage while proving installation without source or network dependencies.
 
@@ -112,6 +116,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-23T01:28:11.609Z
-Stopped at: Completed 11-02-PLAN.md
+Last session: 2026-07-23T01:35:54Z
+Stopped at: Completed 11-03-PLAN.md
 Resume file: None

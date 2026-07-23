@@ -53,7 +53,7 @@ Requirements for the v2.0 milestone. Each maps to roadmap phases.
 
 ### Agent Acceptance (AGENT)
 
-- [ ] **AGENT-01**: OpenCode 可通过 OpenAI-compatible provider 配置接入 gateway，其配置样例与离线 fixture-first smoke 验收路径（stream / non-stream / tool / error / usage）齐备并通过。
+- [x] **AGENT-01**: OpenCode 可通过 OpenAI-compatible provider 配置接入 gateway，其配置样例与离线 fixture-first smoke 验收路径（stream / non-stream / tool / error / usage）齐备并通过。
 - [x] **AGENT-02**: Claude Code 的 v1 离线 smoke 验收路径在 v2.0 改造后仍然通过（双 ingress 并存不回归首发 Agent）。
 
 ## Deferred (v2.1+ candidates)
@@ -113,7 +113,7 @@ Which phases cover which requirements.
 | PKG-01 | Phase 11 — Installable CLI & Agent Acceptance | Complete |
 | PKG-02 | Phase 11 — Installable CLI & Agent Acceptance | Complete |
 | PKG-03 | Phase 11 — Installable CLI & Agent Acceptance | Complete |
-| AGENT-01 | Phase 11 — Installable CLI & Agent Acceptance | Pending |
+| AGENT-01 | Phase 11 — Installable CLI & Agent Acceptance | Complete |
 | AGENT-02 | Phase 11 — Installable CLI & Agent Acceptance | Complete |
 | CDX-01 | Deferred — Responses-wire compatibility spike | Deferred |
 | OTH-01 | Deferred — OpenAI Responses ingress | Deferred |

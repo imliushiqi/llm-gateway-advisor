@@ -45,7 +45,7 @@ v2.0 从已交付的 Anthropic + Claude Code 窄路径扩展为可日常运行�
 - [x] **Phase 8: Provider Presets & Tool Normalization** - 以 verified preset 和 canonical OpenAI tool events 安全扩展 provider 矩阵。
 - [x] **Phase 9: OpenAI Chat Completions Ingress** - 让 OpenAI-protocol Agent 经独立 wire translator 使用同一 advisor workflow。
 - [x] **Phase 10: Advisor Schema Modes** - 在不分叉 orchestration 的前提下提供 behavioral 与 high_fidelity schema mode。 (completed 2026-07-23)
-- [ ] **Phase 11: Installable CLI & Agent Acceptance** - 交付可安装的离线 CLI，并完成 OpenCode 与 Claude Code 的验收闭环。
+- [x] **Phase 11: Installable CLI & Agent Acceptance** - 交付可安装的离线 CLI，并完成 OpenCode 与 Claude Code 的验收闭环。 (completed 2026-07-23)
 
 ## Phase Details
 
@@ -183,7 +183,13 @@ Plans:
   4. OpenCode 可经 OpenAI-compatible 配置连接 gateway，且 stream、non-stream、tool、error、usage 的离线 fixture-first smoke 验收路径均通过。
   5. Claude Code 的 v1 离线 smoke 验收在双 ingress 并存后仍然通过，且 v1.0 的 168-test golden baseline 原样通过。
 
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+
+- [x] 11-01-PLAN.md — Package contract and deterministic CLI foundation.
+- [x] 11-02-PLAN.md — Package-owned offline Claude smoke and clean local-wheel gate.
+- [x] 11-03-PLAN.md — OpenCode custom-provider acceptance and dual-agent regression evidence.
 **UI hint**: yes
 
 ## Research Flags
@@ -205,7 +211,7 @@ Plans:
 | P8. Provider Presets & Tool Normalization | v2.0 | 3/3 | Complete | 2026-07-22 |
 | P9. OpenAI Chat Completions Ingress | v2.0 | 4/4 | Complete | 2026-07-23 |
 | P10. Advisor Schema Modes | v2.0 | 3/3 | Complete | 2026-07-23 |
-| P11. Installable CLI & Agent Acceptance | v2.0 | 0/TBD | Not started | - |
+| P11. Installable CLI & Agent Acceptance | v2.0 | 3/3 | Complete | 2026-07-23 |
 
 ## Requirement Coverage
 

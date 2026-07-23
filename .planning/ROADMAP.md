@@ -190,6 +190,7 @@ Plans:
 - [x] 11-01-PLAN.md — Package contract and deterministic CLI foundation.
 - [x] 11-02-PLAN.md — Package-owned offline Claude smoke and clean local-wheel gate.
 - [x] 11-03-PLAN.md — OpenCode custom-provider acceptance and dual-agent regression evidence.
+
 **UI hint**: yes
 
 ## Research Flags

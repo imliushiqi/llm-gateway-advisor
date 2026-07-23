@@ -13,6 +13,7 @@ from llm_gateway_advisor.adapters.base import (
     AdapterUsage,
 )
 from llm_gateway_advisor.adapters.openai_compatible import OpenAICompatibleAdapter
+from llm_gateway_advisor.services.advisor_schema import AdvisorSchemaMode, AdvisorSchemaPolicy
 from llm_gateway_advisor.ledger.memory import MemorySessionStore
 from llm_gateway_advisor.services.streaming import AdvisorToolBlock, orchestrate_stream
 
@@ -299,6 +300,45 @@ async def _collect_with_request_id(events: list[AdapterStreamEvent], request_id:
         )
     ]
 
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "input_json",
+    [
+        '"not an object"',
+        '{"question":""}',
+        '{"question":"valid", "unexpected":true}',
+        '{}',
+    ],
+)
+async def test_high_fidelity_invalid_input_injects_correlated_error_and_resumes(input_json: str) -> None:
+    advisor = RecordingAdvisorAdapter()
+    events = [*_advisor_tool_events(partials=[input_json]), *_text_events(block_index=2)]
+    policy = AdvisorSchemaPolicy(AdvisorSchemaMode.HIGH_FIDELITY)
+
+    output = [
+        event
+        async for event in orchestrate_stream(
+            _executor_stream(events),
+            advisor,
+            lambda invocation: policy.build_advisor_request(
+                invocation,
+                request_id="req_high_fidelity",
+                client_model_alias="executor",
+                provider_model="advisor-model",
+                max_tokens=None,
+                forwarded_headers={},
+            ),
+        )
+    ]
+
+    result = next(event for event in output if event.block_type == "tool_result" and event.event_type == "content_block_start")
+    assert advisor.calls == []
+    assert result.delta is not None
+    assert result.delta["is_error"] is True
+    assert result.tool_use_id == "toolu_1"
+    assert output[-3].block_type == "text"
 
 
 @pytest.mark.asyncio

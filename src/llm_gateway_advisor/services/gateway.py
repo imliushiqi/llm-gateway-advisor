@@ -29,6 +29,7 @@ from llm_gateway_advisor.ingress.errors import (
 )
 from llm_gateway_advisor.ledger.base import SessionStore
 from llm_gateway_advisor.observability.logging import get_logger, log_event
+from llm_gateway_advisor.services.advisor_schema import AdvisorSchemaMode, AdvisorSchemaPolicy
 from llm_gateway_advisor.services.streaming import AdvisorToolBlock, orchestrate_stream
 from llm_gateway_advisor.transcript.conversion import transcript_to_adapter_request
 from llm_gateway_advisor.transcript.models import CanonicalTranscript
@@ -136,24 +137,6 @@ async def _adapter_for_non_streaming(
         raise _registry_error(exc, request_id, provider_name) from exc
 
 
-def _advisor_tool_definition() -> dict[str, Any]:
-    return {
-        "type": "custom",
-        "name": "advisor",
-        "description": "Consult the advisor model for strategic guidance",
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "question": {
-                    "type": "string",
-                    "description": "The question or decision point to consult about",
-                }
-            },
-            "required": ["question"],
-        },
-    }
-
-
 def _client_tool_name(tool_definition: Mapping[str, Any]) -> str | None:
     if tool_definition.get("type") == "function":
         function = tool_definition.get("function")
@@ -163,16 +146,16 @@ def _client_tool_name(tool_definition: Mapping[str, Any]) -> str | None:
     return name if isinstance(name, str) else None
 
 
-def _executor_tool_metadata(request: GatewayRequest) -> dict[str, Any]:
+def _executor_tool_metadata(request: GatewayRequest, policy: AdvisorSchemaPolicy) -> dict[str, Any]:
     for tool_definition in request.client_tool_definitions:
-        if _client_tool_name(tool_definition) == "advisor":
+        if _client_tool_name(tool_definition) == policy.tool_name:
             raise GatewayError(
                 error_type=INVALID_TRANSCRIPT_ERROR,
                 message="Client tool name advisor is reserved.",
                 status_code=400,
                 request_id=request.request_id,
             )
-    metadata: dict[str, Any] = {"tools": [*request.client_tool_definitions, _advisor_tool_definition()]}
+    metadata: dict[str, Any] = {"tools": [*request.client_tool_definitions, policy.tool_definition()]}
     if request.tool_choice is not None:
         metadata["tool_choice"] = request.tool_choice
     return metadata
@@ -266,9 +249,10 @@ async def stream(
 ) -> AsyncIterator[GatewayStreamEvent]:
     """Execute a streaming request through the protocol-neutral gateway."""
 
+    policy = AdvisorSchemaPolicy(AdvisorSchemaMode(settings.advisor.schema_mode))
     try:
         validate_advisor_history(request.transcript)
-        tool_metadata = _executor_tool_metadata(request)
+        tool_metadata = _executor_tool_metadata(request, policy)
     except TranscriptValidationError as exc:
         raise GatewayError(
             error_type=INVALID_TRANSCRIPT_ERROR,
@@ -351,16 +335,12 @@ async def stream(
     )
 
     def advisor_request_builder(invocation: AdvisorToolBlock) -> AdapterMessageRequest:
-        input_value = invocation.complete_input
-        question = input_value.get("question") if isinstance(input_value, dict) else None
-        return AdapterMessageRequest(
+        return policy.build_advisor_request(
+            invocation,
             request_id=request.request_id,
             client_model_alias=request.client_model_alias,
             provider_model=route.advisor.model,
-            messages=[{"role": "user", "content": str(question or input_value)}],
-            system="Give concise strategic advice for the coding agent. Focus on tradeoffs and next actions.",
             max_tokens=request.max_tokens,
-            stream=False,
             forwarded_headers=request.forwarded_headers,
         )
 

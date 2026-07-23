@@ -10,6 +10,7 @@ from llm_gateway_advisor.adapters.base import AdapterContentBlock, AdapterError,
 from llm_gateway_advisor.adapters.fake import FakeProviderAdapter
 from llm_gateway_advisor.adapters.registry import AdapterRegistry
 from llm_gateway_advisor.config.settings import ProviderEndpoint, RouteConfig, Settings
+from llm_gateway_advisor.services.advisor_schema import AdvisorSchemaMode, AdvisorSchemaPolicy
 from llm_gateway_advisor.ingress.errors import (
     INVALID_TRANSCRIPT_ERROR,
     PROVIDER_CONTRACT_ERROR,
@@ -25,6 +26,20 @@ from llm_gateway_advisor.transcript.conversion import build_transcript_from_mess
 
 
 def test_gateway_request_exposes_protocol_neutral_execution_fields() -> None:
+    assert [field.name for field in fields(GatewayRequest)] == [
+        "request_id",
+        "client_model_alias",
+        "transcript",
+        "system",
+        "max_tokens",
+        "stream",
+        "temperature",
+        "stop_sequences",
+        "forwarded_headers",
+        "session_id",
+        "client_tool_definitions",
+        "tool_choice",
+    ]
     hints = get_type_hints(GatewayRequest)
 
     for field_name in [
@@ -412,6 +427,47 @@ class RecordingToolPolicyAdapter(GatewayStreamAdapter):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("schema_mode", "expected_definition"),
+    [
+        (AdvisorSchemaMode.BEHAVIORAL, AdvisorSchemaPolicy().tool_definition()),
+        (AdvisorSchemaMode.HIGH_FIDELITY, AdvisorSchemaPolicy(AdvisorSchemaMode.HIGH_FIDELITY).tool_definition()),
+    ],
+)
+async def test_stream_appends_the_settings_policy_after_neutral_client_tools(
+    schema_mode: AdvisorSchemaMode, expected_definition: dict[str, object]
+) -> None:
+    adapter = RecordingToolPolicyAdapter()
+    request = GatewayRequest(
+        request_id="req_client_tools",
+        client_model_alias="gateway-alias",
+        transcript=build_transcript_from_messages([{"role": "user", "content": "hello"}], request_id="req_client_tools"),
+        client_tool_definitions=(
+            {"type": "function", "function": {"name": "read_file", "parameters": {"type": "object"}}},
+            {"type": "function", "function": {"name": "search_code", "parameters": {"type": "object"}}},
+        ),
+        tool_choice={"type": "function", "function": {"name": "read_file"}},
+    )
+    settings = _gateway_settings()
+    settings.advisor.schema_mode = schema_mode
+
+    events = [
+        event
+        async for event in await stream(request, settings, {}, adapter_registry=RecordingRegistry(adapter))
+    ]
+
+    assert events
+    assert adapter.stream_calls == 1
+    assert adapter.stream_request is not None
+    assert adapter.stream_request.metadata["tools"] == [
+        *request.client_tool_definitions,
+        expected_definition,
+    ]
+    assert adapter.stream_request.metadata["tools"][-1]["name"] == "advisor"
+    assert adapter.stream_request.metadata["tool_choice"] == {"type": "function", "function": {"name": "read_file"}}
+
+
+@pytest.mark.asyncio
 async def test_stream_merges_neutral_client_tools_with_the_reserved_advisor_tool() -> None:
     adapter = RecordingToolPolicyAdapter()
     request = GatewayRequest(
@@ -442,8 +498,11 @@ async def test_stream_merges_neutral_client_tools_with_the_reserved_advisor_tool
 
 
 @pytest.mark.asyncio
-async def test_stream_rejects_client_advisor_tool_before_adapter_dispatch() -> None:
+@pytest.mark.parametrize("schema_mode", list(AdvisorSchemaMode))
+async def test_stream_rejects_client_advisor_tool_before_adapter_dispatch(schema_mode: AdvisorSchemaMode) -> None:
     adapter = RecordingToolPolicyAdapter()
+    settings = _gateway_settings()
+    settings.advisor.schema_mode = schema_mode
     request = GatewayRequest(
         request_id="req_reserved_tool",
         client_model_alias="gateway-alias",
@@ -454,7 +513,7 @@ async def test_stream_rejects_client_advisor_tool_before_adapter_dispatch() -> N
     )
 
     with pytest.raises(GatewayError) as captured:
-        await stream(request, _gateway_settings(), {}, adapter_registry=RecordingRegistry(adapter))
+        await stream(request, settings, {}, adapter_registry=RecordingRegistry(adapter))
 
     assert captured.value.error_type == INVALID_TRANSCRIPT_ERROR
     assert captured.value.status_code == 400

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import inspect
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -74,7 +76,64 @@ def test_load_settings_uses_resolver_and_packaged_template(monkeypatch: pytest.M
     assert "glm51-with-gpt55-advisor" in fallback_settings.routes
 
 
-def test_metadata_declares_runtime_yaml_and_console_entrypoint() -> None:
+def test_init_creates_once_without_traceback(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    from llm_gateway_advisor.cli import main
+
+    target = tmp_path / "gateway.yaml"
+
+    assert main(["init", str(target)]) == 0
+    initial_bytes = target.read_bytes()
+    assert initial_bytes == packaged_template_text().encode()
+
+    assert main(["init", str(target)]) != 0
+    captured = capsys.readouterr()
+    assert target.read_bytes() == initial_bytes
+    assert "already exists" in captured.err
+    assert "traceback" not in (captured.out + captured.err).lower()
+
+
+def test_normal_commands_accept_config_and_serve_constructs_real_app(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from llm_gateway_advisor import cli
+
+    config = _write_config(tmp_path / "gateway.yaml", route_name="selected")
+    captured: dict[str, object] = {}
+
+    def fake_create_app(*, settings: object) -> object:
+        captured["settings"] = settings
+        return "application"
+
+    def fake_run(app: object, *, host: str, port: int) -> None:
+        captured.update(app=app, host=host, port=port)
+
+    monkeypatch.setattr(cli, "create_app", fake_create_app)
+    monkeypatch.setattr(cli.uvicorn, "run", fake_run)
+
+    assert cli.main(["serve", "--config", str(config), "--host", "0.0.0.0", "--port", "9010"]) == 0
+    assert captured["app"] == "application"
+    assert captured["host"] == "0.0.0.0"
+    assert captured["port"] == 9010
+    assert "selected" in captured["settings"].routes  # type: ignore[union-attr]
+
+    assert cli.main(["validate-config", "--config", str(config)]) == 1
+    assert cli.main(["smoke", "--config", str(config)]) != 0
+
+
+def test_module_entrypoint_delegates_to_cli_help() -> None:
+    result = subprocess.run(
+        [sys.executable, "-m", "llm_gateway_advisor", "--help"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0
+    assert "validate-config" in result.stdout
+    assert "serve" in result.stdout
+    assert "smoke" in result.stdout
+
+
     metadata = Path("pyproject.toml").read_text(encoding="utf-8")
 
     assert 'llm-gateway-advisor = "llm_gateway_advisor.cli:main"' in metadata

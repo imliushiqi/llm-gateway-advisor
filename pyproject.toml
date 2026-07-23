@@ -21,10 +21,17 @@ dependencies = [
   "anthropic>=0.105.2",
   "litellm>=1.87.0",
   "aiosqlite==0.22.1",
+  "PyYAML",
 ]
 
+[project.scripts]
+llm-gateway-advisor = "llm_gateway_advisor.cli:main"
+
 [project.optional-dependencies]
-dev = ["pytest", "pyyaml"]
+dev = ["pytest"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/llm_gateway_advisor"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

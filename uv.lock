@@ -699,6 +699,7 @@ dependencies = [
     { name = "litellm" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
+    { name = "pyyaml" },
     { name = "structlog" },
     { name = "uvicorn" },
 ]
@@ -706,7 +707,6 @@ dependencies = [
 [package.optional-dependencies]
 dev = [
     { name = "pytest" },
-    { name = "pyyaml" },
 ]
 
 [package.metadata]
@@ -722,7 +722,7 @@ requires-dist = [
     { name = "pydantic" },
     { name = "pydantic-settings" },
     { name = "pytest", marker = "extra == 'dev'" },
-    { name = "pyyaml", marker = "extra == 'dev'" },
+    { name = "pyyaml" },
     { name = "structlog" },
     { name = "uvicorn" },
 ]

@@ -50,13 +50,16 @@ def test_config_discovery_precedence_and_selected_missing_paths(tmp_path: Path) 
     assert resolve_config_path(None, environ={}, cwd=cwd) == cwd / "gateway.yaml"
     assert resolve_config_path(None, environ={}, cwd=tmp_path) is None
 
-    for explicit_path, environ, expected in (
-        (tmp_path / "missing-explicit.yaml", {}, "explicit"),
-        (None, {"LLM_GATEWAY_CONFIG": str(tmp_path / "missing-environment.yaml")}, "LLM_GATEWAY_CONFIG"),
-        (None, {}, "gateway.yaml"),
+    invalid_cwd = tmp_path / "invalid-cwd"
+    invalid_cwd.mkdir()
+    (invalid_cwd / "gateway.yaml").mkdir()
+    for explicit_path, environ, candidate_cwd, expected in (
+        (tmp_path / "missing-explicit.yaml", {}, cwd, "explicit"),
+        (None, {"LLM_GATEWAY_CONFIG": str(tmp_path / "missing-environment.yaml")}, cwd, "LLM_GATEWAY_CONFIG"),
+        (None, {}, invalid_cwd, "gateway.yaml"),
     ):
         with pytest.raises(ConfigPathError, match=expected):
-            resolve_config_path(explicit_path, environ=environ, cwd=tmp_path)
+            resolve_config_path(explicit_path, environ=environ, cwd=candidate_cwd)
 
 
 def test_load_settings_uses_resolver_and_packaged_template(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

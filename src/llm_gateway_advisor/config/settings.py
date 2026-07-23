@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import os
 import re
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from llm_gateway_advisor.config.resources import packaged_template_text, resolve_config_path
+
 ALIAS_PATTERN = re.compile(r"^[a-z0-9._-]+$")
-DEFAULT_SETTINGS_PATH = Path(__file__).resolve().parents[3] / "config" / "gateway.example.yaml"
 
 
 class IngressConfig(BaseModel):
@@ -162,28 +164,46 @@ class Settings(BaseSettings):
         return ProviderEndpoint(provider=endpoint.provider, model=get_preset(preset_id).resolve_model(endpoint.model))
 
 
-def _load_yaml_mapping(path: Path) -> dict[str, Any]:
-    """Load the limited YAML shape used by the example config."""
+def _load_yaml_mapping_text(text: str, source: str) -> dict[str, Any]:
+    """Parse the limited YAML shape used by gateway configuration."""
 
     try:
         import yaml  # type: ignore[import-not-found]
     except ImportError as exc:  # pragma: no cover - exercised only without PyYAML
         raise RuntimeError("YAML config loading requires PyYAML in the execution environment") from exc
 
-    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data = yaml.safe_load(text)
     if not isinstance(data, dict):
-        raise ValueError(f"settings file must contain a mapping: {path}")
+        raise ValueError(f"settings file must contain a mapping: {source}")
     return data
 
 
-def load_settings(path: str | Path | None = None) -> Settings:
-    """Load Settings from YAML plus LLM_GATEWAY_TOKEN from the environment."""
+def _load_yaml_mapping(path: Path) -> dict[str, Any]:
+    """Load the limited YAML shape used by a selected filesystem config."""
 
-    data: dict[str, Any] = {}
-    settings_path = Path(path) if path is not None else DEFAULT_SETTINGS_PATH
-    if settings_path.exists():
-        data.update(_load_yaml_mapping(settings_path))
-    token = os.getenv("LLM_GATEWAY_TOKEN")
+    return _load_yaml_mapping_text(path.read_text(encoding="utf-8"), str(path))
+
+
+def load_settings(
+    path: str | Path | None = None,
+    *,
+    environ: Mapping[str, str] | None = None,
+    cwd: Path | None = None,
+) -> Settings:
+    """Load deterministic YAML settings plus LLM_GATEWAY_TOKEN from the environment."""
+
+    runtime_environ = os.environ if environ is None else environ
+    selected_path = resolve_config_path(
+        Path(path) if path is not None else None,
+        environ=runtime_environ,
+        cwd=Path.cwd() if cwd is None else cwd,
+    )
+    data = (
+        _load_yaml_mapping(selected_path)
+        if selected_path is not None
+        else _load_yaml_mapping_text(packaged_template_text(), "packaged gateway template")
+    )
+    token = runtime_environ.get("LLM_GATEWAY_TOKEN")
     if token:
         data["gateway_token"] = token
     return Settings(**data)

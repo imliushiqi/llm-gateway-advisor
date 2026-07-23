@@ -1,0 +1,70 @@
+ingress:
+  path: /v1/messages
+  auth_header_allowlist:
+    - authorization
+    - anthropic-version
+    - anthropic-beta
+
+routes:
+  deepseek-chat-with-claude-advisor:
+    executor:
+      provider: provider2
+      model: chat
+    advisor:
+      provider: provider3
+      model: claude-opus-4-8
+  glm51-with-gpt55-advisor:
+    executor:
+      provider: provider1
+      model: glm-5.1
+    advisor:
+      provider: provider3
+      model: claude-opus-4-8
+  qwen35-with-opus48-advisor:
+    executor:
+      provider: provider1
+      model: qwen-3.5
+    advisor:
+      provider: provider3
+      model: claude-opus-4-8
+
+providers:
+  provider1:
+    enabled: true
+    adapter: anthropic
+    api_key_env: ANTHROPIC_API_KEY
+    base_url: https://api.anthropic.com
+  provider2:
+    enabled: true
+    adapter: openai_compatible
+    preset: deepseek@v1
+  provider3:
+    enabled: true
+    adapter: anthropic
+    api_key_env: ANTHROPIC_API_KEY
+    base_url: https://api.anthropic.com
+
+observability:
+  redact_secrets: true
+  usage_metadata_mode: provider-reported
+
+ledger:
+  backend: sqlite
+  database_path: ~/.local/share/llm-gateway-advisor/ledger.db
+  metadata_identity_fields:
+    - thread_id
+  user_identity_fields:
+    - user_id
+    - user
+  max_entries: 1024
+
+# Disabled by default to preserve existing provider dispatch behavior. Enable only
+# with a positive session-level token allowance; each dispatch reserves max_tokens.
+budget:
+  enforcement_enabled: false
+  max_session_tokens: null
+
+# Behavioral retains the legacy logical advisor descriptor. high_fidelity is an
+# opt-in gateway-owned strict generic custom-tool subset, not a Claude Code schema.
+advisor:
+  schema_mode: behavioral

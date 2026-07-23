@@ -1,5 +1,37 @@
 # Project Milestones: llm-gateway-advisor
 
+## v2.0 v2.0 (Shipped: 2026-07-23)
+
+**Phases completed:** 7 phases, 23 plans, 46 tasks
+
+**Key accomplishments:**
+
+- Archived v1.0 golden fixtures are again executable, and immutable protocol-neutral gateway request, response, and stream-event contracts now protect the future shared workflow boundary.
+- Anthropic non-streaming requests now retain their existing JSON and error contracts while executing route resolution, adapter dispatch, usage aggregation, and safe ledger finalization through protocol-neutral `gateway.complete()`.
+- Streaming route resolution, adapter capability gates, advisor orchestration, usage aggregation, and terminal ledger finalization now execute through protocol-neutral `gateway.stream()`, while Anthropic ingress only renders unchanged SSE frames.
+- Immutable async session-storage contracts and a v1-compatible in-memory backend preserve body-only identity, FIFO eviction, and safe finalized-record handling.
+- Pinned `aiosqlite` durable session storage now recovers generated gateway session IDs and aggregated token usage after reopen while versioning schema migrations and excluding raw secrets and payloads from SQLite rows.
+- Configured SQLite session storage is now the application default, opened and closed by FastAPI lifespan while ingress and both successful terminal gateway paths await the shared async port.
+- The existing argparse entrypoint now safely lists configured SQLite ledger sessions and reports one session’s cumulative observed usage without exposing lookup keys, raw records, or provider secrets.
+- Default-disabled session token budgets now use conservative `max_tokens` reservations and idempotent per-provider-call settlement contracts without coupling policy to an ingress or provider.
+- Session budgets now have an atomic, restart-safe authority that reserves every distinct provider dispatch once and settles it idempotently without freeing unknown usage.
+- Shared gateway dispatch now reserves executor and advisor calls against durable session budgets, rejects preflight overages with `budget_exceeded`, and turns observed stream exhaustion into one final Anthropic error frame.
+- OpenAI-compatible provider calls now use their validated LiteLLM endpoint and selected credential source while non-stream and fragmented tool-call streams normalize into canonical advisor-interceptable events.
+- DeepSeek, OpenRouter, and GLM now have immutable v1 endpoint, authentication-reference, model-alias, and capability contracts that offline validation resolves before any adapter or provider interaction.
+- DeepSeek, OpenRouter, and GLM presets now have offline replay evidence, and selected-preset capability gates reject unsupported tool or usage streams before adapter/provider dispatch.
+- OpenAI multi-tool history now maps losslessly into the canonical transcript, while the shared gateway retains client tools and reserves one advisor tool for orchestration.
+- A strict `/v1/chat/completions` translator now executes through the shared gateway and returns fixture-backed OpenAI completion, tool-call, usage, authentication, validation, and budget-preflight contracts.
+- The OpenAI ingress now turns shared gateway stream events into fixture-locked `chat.completion.chunk` SSE frames with dense tool indices, optional terminal usage, literal `[DONE]`, and transparent advisor hold/resume.
+- Started OpenAI Chat Completions streams now turn shared budget exhaustion into exactly one sanitized `budget_exceeded` error chunk and close without any success completion marker.
+- Frozen AdvisorSchemaPolicy preserves the legacy behavioral descriptor while defining a locally validated, gateway-owned strict high_fidelity custom-tool subset and fail-closed operator configuration.
+- A settings-selected AdvisorSchemaPolicy now injects one reserved advisor through the shared stream and renders it as native Anthropic custom or OpenAI function tools without forking orchestration.
+- Additive advisor-tool-schema/v1 high_fidelity goldens now replay the same shared hold/result/resume lifecycle as behavioral mode through both Messages and Chat Completions ingress, with v1 fixtures cryptographically frozen.
+- PEP 621 console packaging, importable gateway template discovery, and safe argparse init/serve command wiring for the existing real dual-ingress app.
+- Package-owned Claude Messages acceptance replays minimal fixtures through Python-injected fake adapters and proves a local wheel runs offline from an empty directory.
+- OpenCode now has a documented OpenAI-compatible local provider and a five-category fixture matrix over the real Chat Completions ingress, while the installed Claude Code smoke path remains regression-tested.
+
+---
+
 [Entries in reverse chronological order - newest first]
 
 ## v1.0 Advisor-Orchestrating Local Gateway (Shipped: 2026-07-23)

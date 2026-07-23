@@ -2,7 +2,7 @@
 
 Enforces that the checked-in JSON fixtures under ``tests/fixtures/`` remain
 semantically consistent with the Phase-0 golden YAML baseline in
-``.planning/phases/phase-0/fixtures/``. The Phase-0 YAML is the authoritative
+``.planning/milestones/v1.0-phases/phase-0/fixtures/``. The Phase-0 YAML is the authoritative
 golden baseline; the JSON fixtures are consumed at runtime by the fake provider
 and contract tests. This guards against silent drift between the two layers
 (audit BLOCKER affecting R1/R3/R9/R22 traceability).

@@ -1,0 +1,76 @@
+{
+  "fixture_id": "non_stream_text_minimal",
+  "scenario": "Minimal non-streaming Anthropic-compatible message request and normalized response",
+  "stream": false,
+  "covered_requirements": ["R1", "R2", "R10", "R13", "R22", "R23"],
+  "input": {
+    "method": "POST",
+    "path": "/v1/messages",
+    "body": {
+      "model": "glm51-with-gpt55-advisor",
+      "stream": false,
+      "max_tokens": 128,
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Explain the project goal in one sentence."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "provider_behavior": {
+    "adapter": "fake",
+    "response": {
+      "id": "msg_fixture_success_basic",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "The gateway coordinates executor and advisor model calls behind an Anthropic-compatible local API."
+        }
+      ],
+      "stop_reason": {
+        "normalized": "end_turn",
+        "raw": "end_turn"
+      },
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 12,
+        "output_tokens": 16
+      }
+    }
+  },
+  "expected_output": {
+    "status": 200,
+    "body": {
+      "id": "msg_fixture_success_basic",
+      "type": "message",
+      "role": "assistant",
+      "model": "glm51-with-gpt55-advisor",
+      "content": [
+        {
+          "type": "text",
+          "text": "The gateway coordinates executor and advisor model calls behind an Anthropic-compatible local API."
+        }
+      ],
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 12,
+        "output_tokens": 16
+      }
+    }
+  },
+  "assertions": [
+    "request path is POST /v1/messages",
+    "stream flag is false",
+    "response preserves one assistant text block",
+    "stop_reason is present",
+    "usage metadata is present and non-negative"
+  ]
+}

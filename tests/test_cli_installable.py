@@ -126,7 +126,8 @@ def test_normal_commands_accept_config_and_serve_constructs_real_app(
     assert "selected" in captured["settings"].routes  # type: ignore[union-attr]
 
     assert cli.main(["validate-config", "--config", str(config)]) == 0
-    assert cli.main(["smoke", "--config", str(config)]) != 0
+    assert cli.main(["smoke", "--agent", "claude-code"]) == 0
+    assert "fake" not in inspect.getsource(cli._serve)
 
 
 def test_module_entrypoint_delegates_to_cli_help() -> None:

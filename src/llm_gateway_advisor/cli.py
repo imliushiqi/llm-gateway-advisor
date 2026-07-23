@@ -17,6 +17,7 @@ from llm_gateway_advisor.app import create_app
 from llm_gateway_advisor.config.resources import ConfigPathError, packaged_template_text
 from llm_gateway_advisor.config.settings import load_settings
 from llm_gateway_advisor.config.validate import ConfigValidationError, validate_settings
+from llm_gateway_advisor.cli_smoke import run_offline_smoke
 from llm_gateway_advisor.ledger.sqlite import SQLiteSessionStore
 from llm_gateway_advisor.observability.logging import redact_value
 
@@ -37,9 +38,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     validate_parser.add_argument("--config", type=Path, help="path to gateway YAML config")
 
     smoke_parser = subparsers.add_parser("smoke", help="run the offline acceptance smoke suite")
+    smoke_parser.add_argument("--agent", choices=("claude-code", "all"), default="all")
     smoke_parser.add_argument("--config", type=Path, help="path to gateway YAML config")
-    smoke_parser.add_argument("--host", default="127.0.0.1", help="host interface to bind")
-    smoke_parser.add_argument("--port", type=int, default=8000, help="port to bind")
 
     ledger_parser = subparsers.add_parser("ledger", help="inspect the configured durable session ledger")
     ledger_subparsers = ledger_parser.add_subparsers(dest="ledger_command", required=True)
@@ -60,8 +60,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "validate-config":
         return _validate_config(args.config or (Path(args.path) if args.path is not None else None))
     if args.command == "smoke":
-        print("offline smoke is not available until Plan 11-02", file=sys.stderr)
-        return 1
+        try:
+            settings = load_settings(args.config)
+        except (ConfigPathError, ValidationError, ValueError, OSError):
+            print("smoke failed: configuration unavailable", file=sys.stderr)
+            return 1
+        return run_offline_smoke(args.agent, settings=settings)
     if args.command == "ledger":
         return _inspect_ledger(
             args.ledger_command,

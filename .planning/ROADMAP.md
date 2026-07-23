@@ -162,7 +162,13 @@ Plans:
   2. `high_fidelity` mode 注入严格官方 advisor tool 子集，并使拦截与回填行为与该 schema 对齐，而不分叉 orchestration 流程。
   3. 两种 mode 在 Anthropic 和 OpenAI ingress 上均有版本化 fixture 验证，既有 v1 golden fixtures 与 168-test baseline 保持不变且通过。
 
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+
+- [x] 10-01-PLAN.md — Define immutable advisor schema policy and fail-closed operator configuration.
+- [ ] 10-02-PLAN.md — Wire policy through the shared gateway without forking orchestration.
+- [ ] 10-03-PLAN.md — Add dual-ingress versioned schema fixtures and contract coverage.
 
 ### Phase 11: Installable CLI & Agent Acceptance
 
@@ -198,7 +204,7 @@ Plans:
 | P7. Hard Budget Enforcement | v2.0 | 3/3 | Complete | 2026-07-23 |
 | P8. Provider Presets & Tool Normalization | v2.0 | 3/3 | Complete | 2026-07-22 |
 | P9. OpenAI Chat Completions Ingress | v2.0 | 4/4 | Complete | 2026-07-23 |
-| P10. Advisor Schema Modes | v2.0 | 0/TBD | Not started | - |
+| P10. Advisor Schema Modes | v2.0 | 1/3 | In progress | - |
 | P11. Installable CLI & Agent Acceptance | v2.0 | 0/TBD | Not started | - |
 
 ## Requirement Coverage

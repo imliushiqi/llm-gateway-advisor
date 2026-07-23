@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: milestone
-status: planning
-stopped_at: Phase 09 verified and complete; ready to plan Phase 10
-last_updated: "2026-07-23T07:35:00+08:00"
-last_activity: 2026-07-23 -- Phase 09 verification passed (5/5; 264 tests)
+status: executing
+stopped_at: Completed 10-01-PLAN.md; ready for 10-02-PLAN.md
+last_updated: "2026-07-23T00:07:24Z"
+last_activity: 2026-07-23 -- Phase 10 Plan 01 completed (277 tests)
 progress:
   total_phases: 7
   completed_phases: 5
-  total_plans: 17
-  completed_plans: 17
-  percent: 71
+  total_plans: 20
+  completed_plans: 18
+  percent: 72
 ---
 
 # STATE
@@ -26,9 +26,9 @@ See: `.planning/PROJECT.md` (updated 2026-07-23)
 ## Current Position
 
 Phase: 10
-Plan: Not started
-Status: Phase 09 complete — ready to plan Phase 10
-Last activity: 2026-07-23 -- Phase 09 verification passed (5/5; 264 tests)
+Plan: 02
+Status: 10-01 complete — ready for 10-02
+Last activity: 2026-07-23 -- Phase 10 Plan 01 policy/config contract completed (277 tests)
 
 Progress: [██████████] 100%
 
@@ -50,6 +50,7 @@ Progress: [██████████] 100%
 | 7 | 3 | - | - |
 | 8 | 3 | - | - |
 | 9 | 4 | - | - |
+| 10 | 1 | 1 min | 1 min |
 
 **Recent Trend:**
 
@@ -82,6 +83,7 @@ Progress: [██████████] 100%
 - P9 OpenAI streaming: renderer-local state maps only `GatewayStreamEvent` values into chunks, batches initial client tool calls with dense indexes, and writes the literal `[DONE]` outside JSON SSE serialization.
 - P9 OpenAI budget terminal: a started stream emits one sanitized `chat.completion.chunk` error frame with `finish_reason: error`, then closes without a usage chunk or `[DONE]`.
 - P10 follows both tool surfaces; `AdvisorSchemaPolicy` must not fork orchestration.
+- P10 policy/config: behavioral returns the exact legacy logical descriptor; high_fidelity is the gateway-owned `advisor-tool-schema/v1` strict generic custom-tool subset with closed local `question` validation, while Settings defaults behavioral and fails closed through Pydantic Literal plus offline validation.
 - P11 closes with installable CLI and OpenCode acceptance; Codex remains deferred pending a Responses-wire spike.
 
 ### Pending Todos
@@ -105,5 +107,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-07-23
-Stopped at: Phase 09 verified and complete; ready to plan Phase 10
-Resume file: None
+Stopped at: Completed 10-01-PLAN.md; ready for 10-02-PLAN.md
+Resume file: .planning/phases/10-advisor-schema-modes/10-02-PLAN.md

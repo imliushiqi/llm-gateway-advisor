@@ -47,14 +47,14 @@ Requirements for the v2.0 milestone. Each maps to roadmap phases.
 
 ### Packaging & CLI (PKG)
 
-- [ ] **PKG-01**: 项目可通过 pip/uvx 安装并暴露 console entrypoint，在仓库目录之外可运行（模板/fixtures 经 `importlib.resources` 打包）。
-- [ ] **PKG-02**: CLI 提供 `init`（生成配置模板、拒绝覆盖已有文件）、`serve`、`validate-config`、`smoke`（离线）子命令，配置发现顺序确定。
-- [ ] **PKG-03**: 干净临时目录中的 wheel 安装 + CLI 冒烟有自动化验证路径（网络无关）。
+- [x] **PKG-01**: 项目可通过 pip/uvx 安装并暴露 console entrypoint，在仓库目录之外可运行（模板/fixtures 经 `importlib.resources` 打包）。
+- [x] **PKG-02**: CLI 提供 `init`（生成配置模板、拒绝覆盖已有文件）、`serve`、`validate-config`、`smoke`（离线）子命令，配置发现顺序确定。
+- [x] **PKG-03**: 干净临时目录中的 wheel 安装 + CLI 冒烟有自动化验证路径（网络无关）。
 
 ### Agent Acceptance (AGENT)
 
 - [ ] **AGENT-01**: OpenCode 可通过 OpenAI-compatible provider 配置接入 gateway，其配置样例与离线 fixture-first smoke 验收路径（stream / non-stream / tool / error / usage）齐备并通过。
-- [ ] **AGENT-02**: Claude Code 的 v1 离线 smoke 验收路径在 v2.0 改造后仍然通过（双 ingress 并存不回归首发 Agent）。
+- [x] **AGENT-02**: Claude Code 的 v1 离线 smoke 验收路径在 v2.0 改造后仍然通过（双 ingress 并存不回归首发 Agent）。
 
 ## Deferred (v2.1+ candidates)
 
@@ -110,11 +110,11 @@ Which phases cover which requirements.
 | OAI-05 | Phase 9 — OpenAI Chat Completions Ingress | Complete |
 | SCHM-01 | Phase 10 — Advisor Schema Modes | Complete |
 | SCHM-02 | Phase 10 — Advisor Schema Modes | Complete |
-| PKG-01 | Phase 11 — Installable CLI & Agent Acceptance | Pending |
-| PKG-02 | Phase 11 — Installable CLI & Agent Acceptance | Pending |
-| PKG-03 | Phase 11 — Installable CLI & Agent Acceptance | Pending |
+| PKG-01 | Phase 11 — Installable CLI & Agent Acceptance | Complete |
+| PKG-02 | Phase 11 — Installable CLI & Agent Acceptance | Complete |
+| PKG-03 | Phase 11 — Installable CLI & Agent Acceptance | Complete |
 | AGENT-01 | Phase 11 — Installable CLI & Agent Acceptance | Pending |
-| AGENT-02 | Phase 11 — Installable CLI & Agent Acceptance | Pending |
+| AGENT-02 | Phase 11 — Installable CLI & Agent Acceptance | Complete |
 | CDX-01 | Deferred — Responses-wire compatibility spike | Deferred |
 | OTH-01 | Deferred — OpenAI Responses ingress | Deferred |
 | OTH-02 | Deferred — multi-worker SQLite | Deferred |

@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: milestone
 status: planning
-stopped_at: Phase 10 verified and complete; ready to plan Phase 11
-last_updated: "2026-07-23T08:33:04+08:00"
+stopped_at: Completed 11-02-PLAN.md
+last_updated: "2026-07-23T01:28:11.612Z"
 last_activity: 2026-07-23 -- Phase 10 verification passed (7/7; 293 tests)
 progress:
   total_phases: 7
   completed_phases: 6
-  total_plans: 20
-  completed_plans: 20
+  total_plans: 23
+  completed_plans: 22
   percent: 86
 ---
 
@@ -56,6 +56,8 @@ Progress: [██████████] 100%
 
 - v1.0 delivered 24 plans across P0–P4; v2.0 Phase 5 plans 01–03 established complete protocol-neutral gateway execution for non-streaming and streaming ingress flows.
 
+| Phase 11 P02 | 20min | 2 tasks | 9 files |
+
 ## Accumulated Context
 
 ### Decisions
@@ -87,6 +89,8 @@ Progress: [██████████] 100%
 - P10 shared wiring: resolve policy only in `gateway.stream()`, keep `GatewayRequest` field-stable and one `orchestrate_stream()` workflow, route strict validation failures through its correlated recovery, and render the injected advisor natively at each provider adapter boundary.
 - P10 acceptance: behavioral and high_fidelity select only through Settings and replay the same shared lifecycle through Messages and Chat Completions; high_fidelity fixtures are additive `advisor-tool-schema/v1` gateway-owned generic custom-tool subset contracts, while SHA-256 guards freeze v1 advisor fixture bytes.
 - P11 closes with installable CLI and OpenCode acceptance; Codex remains deferred pending a Responses-wire spike.
+- [Phase 11]: Use isolated executor/advisor fixture scopes so FakeProviderAdapter fixture globbing cannot make non_stream_text_minimal ambiguous. — Each fake adapter requires an unambiguous Path.glob fixture directory.
+- [Phase 11]: Use in-process TestClient smoke scenarios and local-wheel uv tool offline execution from a clean cwd; do not bind sockets or permit online fallbacks. — This preserves real ingress coverage while proving installation without source or network dependencies.
 
 ### Pending Todos
 
@@ -108,6 +112,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-23
-Stopped at: Phase 10 verified and complete; ready to plan Phase 11
+Last session: 2026-07-23T01:28:11.609Z
+Stopped at: Completed 11-02-PLAN.md
 Resume file: None

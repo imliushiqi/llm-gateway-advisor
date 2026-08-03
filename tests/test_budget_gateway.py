@@ -11,6 +11,7 @@ from llm_gateway_advisor.adapters.base import (
     AdapterStreamEvent,
     AdapterUsage,
 )
+from llm_gateway_advisor.budget import BudgetEnforcer, MemoryBudgetStore
 from llm_gateway_advisor.config.settings import BudgetConfig, ProviderEndpoint, RouteConfig, Settings
 from llm_gateway_advisor.ingress.errors import BUDGET_EXCEEDED, GatewayError
 from llm_gateway_advisor.ledger.memory import MemorySessionStore
@@ -85,7 +86,13 @@ async def test_complete_rejects_exhausted_session_before_executor_call() -> None
     adapter = CountingAdapter()
 
     with pytest.raises(GatewayError) as captured:
-        await complete(_request("session_exhausted"), _settings(allowance=7), {"executor": adapter, "advisor": adapter}, ledger=ledger)
+        await complete(
+            _request("session_exhausted"),
+            _settings(allowance=7),
+            {"executor": adapter, "advisor": adapter},
+            ledger=ledger,
+            budget_enforcer=BudgetEnforcer(_settings(allowance=7).budget, MemoryBudgetStore()),
+        )
 
     assert (captured.value.status_code, captured.value.error_type) == (429, BUDGET_EXCEEDED)
     assert adapter.complete_calls == 0
@@ -97,7 +104,13 @@ async def test_stream_rejects_exhausted_session_before_executor_iterator_is_crea
     adapter = CountingAdapter()
 
     with pytest.raises(GatewayError) as captured:
-        await stream(_request("session_exhausted"), _settings(allowance=7), {"executor": adapter, "advisor": adapter}, ledger=ledger)
+        await stream(
+            _request("session_exhausted"),
+            _settings(allowance=7),
+            {"executor": adapter, "advisor": adapter},
+            ledger=ledger,
+            budget_enforcer=BudgetEnforcer(_settings(allowance=7).budget, MemoryBudgetStore()),
+        )
 
     assert (captured.value.status_code, captured.value.error_type) == (429, BUDGET_EXCEEDED)
     assert adapter.stream_calls == 0
@@ -128,6 +141,7 @@ async def test_stream_emits_one_terminal_budget_event_and_closes_upstream_before
             _settings(allowance=8),
             {"executor": executor, "advisor": advisor},
             ledger=ledger,
+            budget_enforcer=BudgetEnforcer(_settings(allowance=8).budget, MemoryBudgetStore()),
         )
     ]
 

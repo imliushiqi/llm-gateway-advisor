@@ -424,6 +424,7 @@ async def _create_chat_completions_stream(
     *,
     adapter_registry: Any,
     ledger: Any,
+    budget_enforcer: Any,
     include_usage: bool,
 ) -> EventSourceResponse:
     gateway_events = await stream(
@@ -432,6 +433,7 @@ async def _create_chat_completions_stream(
         adapters,
         adapter_registry=adapter_registry,
         ledger=ledger,
+        budget_enforcer=budget_enforcer,
     )
     renderer = _OpenAIStreamRenderer(model)
 
@@ -489,6 +491,7 @@ async def create_chat_completion(
                 request.app.state.adapters,
                 adapter_registry=getattr(request.app.state, "adapter_registry", None),
                 ledger=request.app.state.ledger,
+                budget_enforcer=getattr(request.app.state, "budget_enforcer", None),
                 include_usage=body.stream_options.include_usage if body.stream_options is not None else False,
             )
         response = await complete(
@@ -497,6 +500,7 @@ async def create_chat_completion(
             request.app.state.adapters,
             adapter_registry=getattr(request.app.state, "adapter_registry", None),
             ledger=request.app.state.ledger,
+            budget_enforcer=getattr(request.app.state, "budget_enforcer", None),
         )
         return JSONResponse(_render_chat_completion_response(response, body.model, request_id))
     except GatewayError as exc:

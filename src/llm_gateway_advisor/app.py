@@ -9,6 +9,7 @@ from fastapi import FastAPI
 
 from llm_gateway_advisor.adapters.base import ProviderAdapter
 from llm_gateway_advisor.adapters.registry import AdapterRegistry, build_adapter_registry, registry_from_adapters
+from llm_gateway_advisor.budget import BudgetEnforcer, MemoryBudgetStore, SQLiteBudgetStore
 from llm_gateway_advisor.config.settings import Settings, load_settings
 from llm_gateway_advisor.ingress.chat_completions import create_chat_completion
 from llm_gateway_advisor.ingress.errors import register_error_handlers
@@ -23,18 +24,25 @@ def create_app(
     adapters: Mapping[str, ProviderAdapter] | None = None,
     ledger: SessionStore | None = None,
     adapter_registry: AdapterRegistry | None = None,
+    budget_enforcer: BudgetEnforcer | None = None,
 ) -> FastAPI:
     """Create the gateway ASGI app with an application-owned session store."""
 
     app_settings = settings or load_settings()
     session_store = ledger or _session_store_from_settings(app_settings)
+    app_budget_enforcer = budget_enforcer or BudgetEnforcer(
+        app_settings.budget,
+        MemoryBudgetStore() if ledger is not None else _budget_store_from_settings(app_settings),
+    )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         await app.state.ledger.open()
+        await app.state.budget_enforcer.open()
         try:
             yield
         finally:
+            await app.state.budget_enforcer.close()
             await app.state.ledger.close()
 
     app = FastAPI(title="Anthropic Messages-compatible Gateway", lifespan=lifespan)
@@ -44,6 +52,7 @@ def create_app(
         registry_from_adapters(app.state.adapters) if adapters is not None else build_adapter_registry(app_settings)
     )
     app.state.ledger = session_store
+    app.state.budget_enforcer = app_budget_enforcer
     register_error_handlers(app)
     app.add_api_route(
         app_settings.ingress.path,
@@ -64,3 +73,9 @@ def _session_store_from_settings(settings: Settings) -> SessionStore:
     if settings.ledger.backend == "memory":
         return MemorySessionStore(max_entries=settings.ledger.max_entries)
     return SQLiteSessionStore(settings.ledger.database_path)
+
+
+def _budget_store_from_settings(settings: Settings) -> MemoryBudgetStore | SQLiteBudgetStore:
+    if settings.ledger.backend == "memory":
+        return MemoryBudgetStore()
+    return SQLiteBudgetStore(settings.ledger.database_path)

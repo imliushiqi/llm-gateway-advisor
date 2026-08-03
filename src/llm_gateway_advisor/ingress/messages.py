@@ -287,6 +287,7 @@ async def create_message(
                 adapters,
                 adapter_registry=adapter_registry,
                 ledger=request.app.state.ledger,
+                budget_enforcer=getattr(request.app.state, "budget_enforcer", None),
             )
             log_event(logger, "request.end", request_id=request_id, route_alias=body.model, status_code=200)
             return response
@@ -304,6 +305,7 @@ async def create_message(
             adapters,
             adapter_registry=adapter_registry,
             ledger=request.app.state.ledger,
+            budget_enforcer=getattr(request.app.state, "budget_enforcer", None),
         )
         response = _render_messages_response(response, body.model, request_id)
         log_event(logger, "request.end", request_id=request_id, route_alias=body.model, status_code=200)
@@ -322,6 +324,7 @@ async def _create_streaming_response(
     *,
     adapter_registry: Any,
     ledger: Any,
+    budget_enforcer: Any,
 ) -> EventSourceResponse:
     gateway_events = await stream(
         gateway_request,
@@ -329,6 +332,7 @@ async def _create_streaming_response(
         adapters,
         adapter_registry=adapter_registry,
         ledger=ledger,
+        budget_enforcer=budget_enforcer,
     )
 
     async def sse_event_generator() -> Any:

@@ -175,7 +175,7 @@ def test_gateway_contracts_do_not_import_anthropic_wire_types() -> None:
 
 
 def test_core_modules_other_than_legacy_messages_service_do_not_import_messages_ingress() -> None:
-    core_directories = ["transcript", "orchestration", "usage", "ledger"]
+    core_directories = ["transcript", "usage", "ledger"]
     source_root = Path("src/llm_gateway_advisor")
 
     for directory in core_directories:

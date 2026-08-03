@@ -133,7 +133,6 @@ def test_create_app_without_explicit_settings_uses_default_routes(monkeypatch):
 
     assert "glm51-with-gpt55-advisor" in app.state.settings.routes
     assert app.state.ledger is not None
-    assert app.state.checkpointer is not None
 
 
 def test_create_app_honors_explicit_memory_ledger_settings() -> None:

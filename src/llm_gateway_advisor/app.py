@@ -16,7 +16,6 @@ from llm_gateway_advisor.ingress.messages import create_message
 from llm_gateway_advisor.ledger.base import SessionStore
 from llm_gateway_advisor.ledger.memory import MemorySessionStore
 from llm_gateway_advisor.ledger.sqlite import SQLiteSessionStore
-from llm_gateway_advisor.orchestration.checkpointing import create_checkpointer
 
 
 def create_app(
@@ -45,7 +44,6 @@ def create_app(
         registry_from_adapters(app.state.adapters) if adapters is not None else build_adapter_registry(app_settings)
     )
     app.state.ledger = session_store
-    app.state.checkpointer = create_checkpointer()
     register_error_handlers(app)
     app.add_api_route(
         app_settings.ingress.path,

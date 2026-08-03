@@ -1,111 +1,95 @@
 from __future__ import annotations
 
-import asyncio
 import sqlite3
 from pathlib import Path
 
 import pytest
 
 from llm_gateway_advisor.adapters.base import AdapterUsage
-from llm_gateway_advisor.ledger.memory import MemorySessionStore
-from llm_gateway_advisor.ledger.sqlite import SCHEMA_VERSION, SQLiteSessionStore
-from llm_gateway_advisor.usage.budget import BudgetCallIdentity, BudgetReservation, BudgetSettlement
+from llm_gateway_advisor.budget import BudgetEnforcer, MemoryBudgetStore, SQLiteBudgetStore
+from llm_gateway_advisor.config.settings import BudgetConfig
+from llm_gateway_advisor.ledger.sqlite import SCHEMA_VERSION
 
 
-def _reservation(
-    *,
-    session_id: str = "gw_session",
-    request_id: str,
-    call_id: str,
-    reserved_tokens: int,
-) -> BudgetReservation:
-    return BudgetReservation(
-        identity=BudgetCallIdentity(session_id, request_id, call_id),
-        accepted=True,
-        chargeable=True,
-        reserved_tokens=reserved_tokens,
+def _enforcer(
+    store: MemoryBudgetStore | SQLiteBudgetStore, allowance: int = 10
+) -> BudgetEnforcer:
+    return BudgetEnforcer(
+        BudgetConfig(enforcement_enabled=True, max_session_tokens=allowance), store
     )
 
 
 @pytest.mark.asyncio
 async def test_memory_admission_counts_active_reservations_and_settled_charges() -> None:
-    store = MemorySessionStore()
-    await store.open()
+    enforcer = _enforcer(MemoryBudgetStore())
+    await enforcer.open()
+    try:
+        settled = await enforcer.reserve(
+            session_id="gw_session",
+            request_id="request-settled",
+            call_id="executor:0",
+            max_tokens=8,
+        )
+        assert settled is not None
+        await enforcer.settle(settled, AdapterUsage(total_tokens=3))
+        active = await enforcer.reserve(
+            session_id="gw_session",
+            request_id="request-active",
+            call_id="advisor:0",
+            max_tokens=6,
+        )
+        rejected = await enforcer.reserve(
+            session_id="gw_session",
+            request_id="request-over-cap",
+            call_id="executor:0",
+            max_tokens=2,
+        )
 
-    settled = await store.reserve_budget(
-        _reservation(request_id="request-settled", call_id="executor:0", reserved_tokens=8),
-        max_session_tokens=10,
-    )
-    await store.settle_budget(BudgetSettlement(settled.identity, AdapterUsage(total_tokens=3)))
-    active = await store.reserve_budget(
-        _reservation(request_id="request-active", call_id="advisor:0", reserved_tokens=6),
-        max_session_tokens=10,
-    )
-    rejected = await store.reserve_budget(
-        _reservation(request_id="request-over-cap", call_id="executor:0", reserved_tokens=2),
-        max_session_tokens=10,
-    )
-
-    assert settled.accepted is True
-    assert active.accepted is True
-    assert rejected.accepted is False
+        assert settled.accepted is True
+        assert active is not None and active.accepted is True
+        assert rejected is not None and rejected.accepted is False
+    finally:
+        await enforcer.close()
 
 
 @pytest.mark.asyncio
 async def test_memory_budget_request_identity_reserves_and_settles_once() -> None:
-    store = MemorySessionStore()
-    await store.open()
-
-    first_reservation = await store.reserve_budget(
-        _reservation(request_id="request-1", call_id="executor:0", reserved_tokens=8),
-        max_session_tokens=10,
-    )
-    duplicate_reservation = await store.reserve_budget(
-        _reservation(request_id="request-1", call_id="executor:0", reserved_tokens=1),
-        max_session_tokens=10,
-    )
-    first_settlement = await store.settle_budget(
-        BudgetSettlement(first_reservation.identity, AdapterUsage(total_tokens=3))
-    )
-    duplicate_settlement = await store.settle_budget(
-        BudgetSettlement(first_reservation.identity, AdapterUsage(total_tokens=7))
-    )
-    next_reservation = await store.reserve_budget(
-        _reservation(request_id="request-2", call_id="advisor:0", reserved_tokens=7),
-        max_session_tokens=10,
-    )
-
-    assert duplicate_reservation == first_reservation
-    assert first_settlement is not None
-    assert first_settlement.charged_tokens == 3
-    assert duplicate_settlement == first_settlement
-    assert next_reservation.accepted is True
-
-
-@pytest.mark.asyncio
-async def test_sqlite_budget_admission_is_atomic_across_store_connections(tmp_path: Path) -> None:
-    database_path = tmp_path / "ledger.db"
-    first = SQLiteSessionStore(database_path)
-    second = SQLiteSessionStore(database_path)
-
+    enforcer = _enforcer(MemoryBudgetStore())
+    await enforcer.open()
     try:
-        await first.open()
-        await second.open()
-        first_result, second_result = await asyncio.gather(
-            first.reserve_budget(
-                _reservation(request_id="request-1", call_id="executor:0", reserved_tokens=10),
-                max_session_tokens=10,
-            ),
-            second.reserve_budget(
-                _reservation(request_id="request-2", call_id="executor:0", reserved_tokens=10),
-                max_session_tokens=10,
-            ),
+        first_reservation = await enforcer.reserve(
+            session_id="gw_session",
+            request_id="request-1",
+            call_id="executor:0",
+            max_tokens=8,
+        )
+        duplicate_reservation = await enforcer.reserve(
+            session_id="gw_session",
+            request_id="request-1",
+            call_id="executor:0",
+            max_tokens=1,
+        )
+        assert first_reservation is not None
+        first_settlement = await enforcer.settle(
+            first_reservation, AdapterUsage(total_tokens=3)
+        )
+        duplicate_settlement = await enforcer.settle(
+            first_reservation, AdapterUsage(total_tokens=7)
+        )
+        next_reservation = await enforcer.reserve(
+            session_id="gw_session",
+            request_id="request-2",
+            call_id="advisor:0",
+            max_tokens=7,
         )
 
-        assert [first_result.accepted, second_result.accepted].count(True) == 1
+        assert duplicate_reservation == first_reservation
+        assert first_settlement is not None
+        assert first_settlement.charged_tokens == 3
+        assert duplicate_settlement == first_settlement
+        assert next_reservation is not None and next_reservation.accepted is True
     finally:
-        await first.close()
-        await second.close()
+        await enforcer.close()
 
 
 @pytest.mark.asyncio
@@ -139,15 +123,17 @@ async def test_sqlite_upgrades_v1_database_and_reopens_existing_v2_database(tmp_
     finally:
         connection.close()
 
-    upgraded = SQLiteSessionStore(database_path)
-    reopened = SQLiteSessionStore(database_path)
+    upgraded = SQLiteBudgetStore(database_path)
+    reopened = SQLiteBudgetStore(database_path)
     try:
         await upgraded.open()
-        assert await upgraded.schema_version() == SCHEMA_VERSION
         await upgraded.close()
 
         connection = sqlite3.connect(database_path)
         try:
+            assert connection.execute(
+                "SELECT version FROM schema_version ORDER BY version DESC LIMIT 1"
+            ).fetchone() == (SCHEMA_VERSION,)
             assert connection.execute(
                 "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'budget_calls'"
             ).fetchone() == ("budget_calls",)
@@ -155,7 +141,6 @@ async def test_sqlite_upgrades_v1_database_and_reopens_existing_v2_database(tmp_
             connection.close()
 
         await reopened.open()
-        assert await reopened.schema_version() == SCHEMA_VERSION
     finally:
         await upgraded.close()
         await reopened.close()

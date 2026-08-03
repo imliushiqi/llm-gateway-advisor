@@ -27,7 +27,6 @@ from llm_gateway_advisor.ledger.sqlite_schema import (
     migrate,
 )
 from llm_gateway_advisor.observability.logging import redact_value
-from llm_gateway_advisor.usage.budget import BudgetReservation, BudgetSettlement, BudgetSettlementResult
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,7 +42,6 @@ class SQLiteSessionStore:
     def __init__(self, database_path: Path) -> None:
         self.database_path = Path(database_path)
         self._connection: aiosqlite.Connection | None = None
-        self._budget_lock = asyncio.Lock()
 
     async def open(self) -> None:
         """Connect, initialize connection safeguards, and apply known migrations."""
@@ -227,112 +225,6 @@ class SQLiteSessionStore:
             usage_summary=await self._usage_for_session(gateway_session_id),
         )
 
-    # Superseded by budget/; retained until Step 5 removes store budget delegation.
-    async def reserve_budget(
-        self, reservation: BudgetReservation, *, max_session_tokens: int
-    ) -> BudgetReservation:
-        async with self._budget_lock:
-            connection = self._require_connection()
-            identity = reservation.identity
-            await connection.execute("BEGIN IMMEDIATE")
-            try:
-                cursor = await connection.execute(
-                    "SELECT reserved_tokens, status FROM budget_calls "
-                    "WHERE gateway_session_id = ? AND request_id = ? AND call_id = ?",
-                    (identity.session_id, identity.request_id, identity.call_id),
-                )
-                existing = await cursor.fetchone()
-                await cursor.close()
-                if existing is not None:
-                    await connection.commit()
-                    return BudgetReservation(
-                        identity=identity,
-                        accepted=True,
-                        chargeable=reservation.chargeable,
-                        reserved_tokens=int(existing[0]),
-                    )
-
-                cursor = await connection.execute(
-                    "SELECT COALESCE(SUM(CASE WHEN status = 'settled' THEN charged_tokens "
-                    "ELSE reserved_tokens END), 0) FROM budget_calls WHERE gateway_session_id = ?",
-                    (identity.session_id,),
-                )
-                row = await cursor.fetchone()
-                await cursor.close()
-                unavailable = 0 if row is None else int(row[0])
-                accepted = unavailable + reservation.reserved_tokens <= max_session_tokens
-                if accepted:
-                    await connection.execute(
-                        "INSERT INTO budget_calls (gateway_session_id, request_id, call_id, status, "
-                        "reserved_tokens, charged_tokens, usage_known, created_at, settled_at) "
-                        "VALUES (?, ?, ?, 'active', ?, NULL, NULL, ?, NULL)",
-                        (
-                            identity.session_id,
-                            identity.request_id,
-                            identity.call_id,
-                            reservation.reserved_tokens,
-                            _utc_now(),
-                        ),
-                    )
-                await connection.commit()
-            except Exception:
-                await connection.rollback()
-                raise
-        return BudgetReservation(
-            identity=identity,
-            accepted=accepted,
-            chargeable=reservation.chargeable,
-            reserved_tokens=reservation.reserved_tokens,
-        )
-
-    async def settle_budget(self, settlement: BudgetSettlement) -> BudgetSettlementResult | None:
-        async with self._budget_lock:
-            connection = self._require_connection()
-            identity = settlement.identity
-            await connection.execute("BEGIN IMMEDIATE")
-            try:
-                cursor = await connection.execute(
-                    "SELECT status, reserved_tokens, charged_tokens, usage_known FROM budget_calls "
-                    "WHERE gateway_session_id = ? AND request_id = ? AND call_id = ?",
-                    (identity.session_id, identity.request_id, identity.call_id),
-                )
-                row = await cursor.fetchone()
-                await cursor.close()
-                if row is None:
-                    await connection.commit()
-                    return None
-                if str(row[0]) == "settled":
-                    await connection.commit()
-                    return BudgetSettlementResult(
-                        identity=identity,
-                        charged_tokens=int(row[2]),
-                        usage_known=bool(row[3]),
-                    )
-                observed_tokens = _usage_tokens(settlement)
-                charged_tokens = int(row[1]) if observed_tokens is None else observed_tokens
-                usage_known = observed_tokens is not None
-                await connection.execute(
-                    "UPDATE budget_calls SET status = 'settled', charged_tokens = ?, usage_known = ?, "
-                    "settled_at = ? WHERE gateway_session_id = ? AND request_id = ? AND call_id = ?",
-                    (
-                        charged_tokens,
-                        usage_known,
-                        _utc_now(),
-                        identity.session_id,
-                        identity.request_id,
-                        identity.call_id,
-                    ),
-                )
-                await connection.commit()
-            except Exception:
-                await connection.rollback()
-                raise
-        return BudgetSettlementResult(
-            identity=identity,
-            charged_tokens=charged_tokens,
-            usage_known=usage_known,
-        )
-
     async def schema_version(self) -> int:
         return await current_version(self._require_connection())
 
@@ -378,17 +270,6 @@ class SQLiteSessionStore:
 
 def _safe_json(value: Any) -> str:
     return json.dumps(redact_value(value), sort_keys=True, separators=(",", ":"), default=str)
-
-
-def _usage_tokens(settlement: BudgetSettlement) -> int | None:
-    usage = settlement.observed_usage
-    if usage is None:
-        return None
-    if usage.total_tokens is not None:
-        return usage.total_tokens
-    if usage.input_tokens is None or usage.output_tokens is None:
-        return None
-    return usage.input_tokens + usage.output_tokens
 
 
 def _utc_now() -> str:

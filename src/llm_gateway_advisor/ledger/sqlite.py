@@ -20,11 +20,14 @@ from llm_gateway_advisor.ledger.base import (
     SessionUsageSummary,
 )
 from llm_gateway_advisor.ledger.memory import MemorySessionStore
+from llm_gateway_advisor.ledger.sqlite_schema import (
+    BUSY_TIMEOUT_MS,
+    SCHEMA_VERSION,
+    current_version,
+    migrate,
+)
 from llm_gateway_advisor.observability.logging import redact_value
 from llm_gateway_advisor.usage.budget import BudgetReservation, BudgetSettlement, BudgetSettlementResult
-
-SCHEMA_VERSION = 2
-BUSY_TIMEOUT_MS = 5_000
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,7 +56,7 @@ class SQLiteSessionStore:
         try:
             await connection.execute("PRAGMA foreign_keys = ON")
             await connection.execute(f"PRAGMA busy_timeout = {BUSY_TIMEOUT_MS}")
-            await self._migrate(connection)
+            await migrate(connection)
         except Exception:
             await connection.close()
             raise
@@ -330,11 +333,7 @@ class SQLiteSessionStore:
         )
 
     async def schema_version(self) -> int:
-        connection = self._require_connection()
-        cursor = await connection.execute("SELECT MAX(version) FROM schema_version")
-        row = await cursor.fetchone()
-        await cursor.close()
-        return 0 if row is None or row[0] is None else int(row[0])
+        return await current_version(self._require_connection())
 
     async def foreign_keys_enabled(self) -> bool:
         connection = self._require_connection()
@@ -349,75 +348,6 @@ class SQLiteSessionStore:
         row = await cursor.fetchone()
         await cursor.close()
         return 0 if row is None else int(row[0])
-
-    async def _migrate(self, connection: aiosqlite.Connection) -> None:
-        await connection.execute("BEGIN")
-        try:
-            await connection.execute(
-                "CREATE TABLE IF NOT EXISTS schema_version ("
-                "version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)"
-            )
-            cursor = await connection.execute("SELECT MAX(version) FROM schema_version")
-            row = await cursor.fetchone()
-            await cursor.close()
-            current_version = 0 if row is None or row[0] is None else int(row[0])
-            if current_version > SCHEMA_VERSION:
-                raise ValueError(
-                    f"SQLite session ledger schema version {current_version} is newer than supported {SCHEMA_VERSION}"
-                )
-            if current_version < 1:
-                await self._apply_v1_schema(connection)
-                await connection.execute(
-                    "INSERT INTO schema_version (version, applied_at) VALUES (1, ?)",
-                    (_utc_now(),),
-                )
-            if current_version < 2:
-                await self._apply_v2_schema(connection)
-                await connection.execute(
-                    "INSERT INTO schema_version (version, applied_at) VALUES (2, ?)",
-                    (_utc_now(),),
-                )
-            await connection.commit()
-        except Exception:
-            await connection.rollback()
-            raise
-
-    async def _apply_v1_schema(self, connection: aiosqlite.Connection) -> None:
-        await connection.execute(
-            "CREATE TABLE sessions ("
-            "gateway_session_id TEXT PRIMARY KEY, "
-            "lookup_key TEXT NOT NULL UNIQUE, "
-            "session_id_source TEXT NOT NULL, "
-            "created_at TEXT NOT NULL, "
-            "updated_at TEXT NOT NULL)"
-        )
-        await connection.execute(
-            "CREATE TABLE finalized_turns ("
-            "id INTEGER PRIMARY KEY, "
-            "gateway_session_id TEXT NOT NULL REFERENCES sessions(gateway_session_id), "
-            "turn_number INTEGER NOT NULL, "
-            "transcript_summary_json TEXT NOT NULL, "
-            "usage_summary_json TEXT NOT NULL, "
-            "provider_metadata_json TEXT NOT NULL, "
-            "advisor_correlations_json TEXT NOT NULL, "
-            "created_at TEXT NOT NULL, "
-            "UNIQUE(gateway_session_id, turn_number))"
-        )
-
-    async def _apply_v2_schema(self, connection: aiosqlite.Connection) -> None:
-        await connection.execute(
-            "CREATE TABLE budget_calls ("
-            "gateway_session_id TEXT NOT NULL, "
-            "request_id TEXT NOT NULL, "
-            "call_id TEXT NOT NULL, "
-            "status TEXT NOT NULL CHECK(status IN ('active', 'settled')), "
-            "reserved_tokens INTEGER NOT NULL, "
-            "charged_tokens INTEGER, "
-            "usage_known INTEGER, "
-            "created_at TEXT NOT NULL, "
-            "settled_at TEXT, "
-            "PRIMARY KEY (gateway_session_id, request_id, call_id))"
-        )
 
     async def _usage_for_session(self, gateway_session_id: str) -> dict[str, Any]:
         connection = self._require_connection()

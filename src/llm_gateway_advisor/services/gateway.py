@@ -118,6 +118,34 @@ def _registry_error(exc: AdapterRegistryError, request_id: str, provider_name: s
     )
 
 
+def _validate_transcript_or_raise(request: GatewayRequest) -> None:
+    """Validate the advisor history, mapping failures to a 400 ingress error."""
+
+    try:
+        validate_advisor_history(request.transcript)
+    except TranscriptValidationError as exc:
+        raise GatewayError(
+            error_type=INVALID_TRANSCRIPT_ERROR,
+            message=exc.reason,
+            status_code=400,
+            request_id=request.request_id,
+        ) from exc
+
+
+def _resolve_route_or_raise(request: GatewayRequest, settings: Settings) -> Any:
+    """Resolve the model alias route, mapping an unknown alias to a 400 ingress error."""
+
+    try:
+        return settings.resolve_route(request.client_model_alias)
+    except KeyError as exc:
+        raise GatewayError(
+            error_type=ROUTE_NOT_FOUND,
+            message="Unknown model alias.",
+            status_code=400,
+            request_id=request.request_id,
+        ) from exc
+
+
 async def _adapter_for_non_streaming(
     *,
     provider_name: str,
@@ -236,26 +264,9 @@ async def stream(
     """Execute a streaming request through the protocol-neutral gateway."""
 
     policy = AdvisorSchemaPolicy(AdvisorSchemaMode(settings.advisor.schema_mode))
-    try:
-        validate_advisor_history(request.transcript)
-        tool_metadata = _executor_tool_metadata(request, policy)
-    except TranscriptValidationError as exc:
-        raise GatewayError(
-            error_type=INVALID_TRANSCRIPT_ERROR,
-            message=exc.reason,
-            status_code=400,
-            request_id=request.request_id,
-        ) from exc
-
-    try:
-        route = settings.resolve_route(request.client_model_alias)
-    except KeyError as exc:
-        raise GatewayError(
-            error_type=ROUTE_NOT_FOUND,
-            message="Unknown model alias.",
-            status_code=400,
-            request_id=request.request_id,
-        ) from exc
+    _validate_transcript_or_raise(request)
+    tool_metadata = _executor_tool_metadata(request, policy)
+    route = _resolve_route_or_raise(request, settings)
 
     executor_adapter = await _adapter_for_streaming(
         provider_name=route.executor.provider,
@@ -368,25 +379,8 @@ async def complete(
 ) -> GatewayResponse:
     """Execute a validated non-streaming request through the shared gateway."""
 
-    try:
-        route = settings.resolve_route(request.client_model_alias)
-    except KeyError as exc:
-        raise GatewayError(
-            error_type=ROUTE_NOT_FOUND,
-            message="Unknown model alias.",
-            status_code=400,
-            request_id=request.request_id,
-        ) from exc
-
-    try:
-        validate_advisor_history(request.transcript)
-    except TranscriptValidationError as exc:
-        raise GatewayError(
-            error_type=INVALID_TRANSCRIPT_ERROR,
-            message=exc.reason,
-            status_code=400,
-            request_id=request.request_id,
-        ) from exc
+    _validate_transcript_or_raise(request)
+    route = _resolve_route_or_raise(request, settings)
 
     adapter = await _adapter_for_non_streaming(
         provider_name=route.executor.provider,

@@ -20,11 +20,7 @@ from llm_gateway_advisor.ingress.errors import (
     INVALID_REQUEST_ERROR,
     PROVIDER_CONTRACT_ERROR,
 )
-from llm_gateway_advisor.ingress.messages import (
-    _ledger_context,
-    _require_gateway_auth,
-    forwarded_headers_from_allowlist,
-)
+from llm_gateway_advisor.ingress._shared import forwarded_headers_from_allowlist, ledger_context_for_request, require_gateway_auth
 from llm_gateway_advisor.ledger.base import LedgerContext
 from llm_gateway_advisor.services.gateway import GatewayRequest, GatewayResponse, GatewayStreamEvent, complete, stream
 from llm_gateway_advisor.transcript.conversion import build_transcript_from_openai_messages
@@ -460,7 +456,7 @@ async def create_chat_completion(
     request_id = request.headers.get("x-request-id") or str(uuid4())
     request.state.request_id = request_id
     try:
-        _require_gateway_auth(request.app.state.settings, authorization, request_id)
+        require_gateway_auth(request.app.state.settings, authorization, request_id)
         validation_body = dict(raw_body)
         for key in ("metadata", "user_id", "user"):
             validation_body.pop(key, None)
@@ -473,7 +469,7 @@ async def create_chat_completion(
                 status_code=400,
                 request_id=request_id,
             ) from exc
-        ledger_context = await _ledger_context(raw_body, request)
+        ledger_context = await ledger_context_for_request(raw_body, request)
         gateway_request = _gateway_request_from_chat_completions(
             request_id,
             body,

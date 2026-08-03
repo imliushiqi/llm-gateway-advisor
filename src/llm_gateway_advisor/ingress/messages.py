@@ -7,21 +7,19 @@ from typing import Annotated, Any, Literal
 from uuid import uuid4
 
 from fastapi import Header, Request
-from fastapi.datastructures import Headers
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from llm_gateway_advisor.services.gateway import GatewayRequest, GatewayResponse, GatewayStreamEvent, complete, stream
+from llm_gateway_advisor.ingress._shared import forwarded_headers_from_allowlist, ledger_context_for_request, require_gateway_auth
 from llm_gateway_advisor.ingress.errors import (
-    AUTHENTICATION_ERROR,
     GatewayError,
     INVALID_REQUEST_ERROR,
     PROVIDER_CONTRACT_ERROR,
     UNSUPPORTED_FEATURE,
 )
 from llm_gateway_advisor.ledger.base import LedgerContext
-from llm_gateway_advisor.ledger.session import metadata_identity_from_body
 from llm_gateway_advisor.observability.logging import get_logger, log_event
+from llm_gateway_advisor.services.gateway import GatewayRequest, GatewayResponse, GatewayStreamEvent, complete, stream
 from llm_gateway_advisor.services.messages import _message_param_to_mapping, _system_to_provider_value
 from llm_gateway_advisor.transcript.conversion import build_transcript_from_messages
 
@@ -151,40 +149,6 @@ def _stream_event_payload(event: GatewayStreamEvent) -> dict[str, Any]:
     return payload
 
 
-def _require_gateway_auth(settings: Any, authorization: str | None, request_id: str) -> None:
-    if settings.gateway_token is None:
-        return
-    expected = f"Bearer {settings.gateway_token}"
-    if authorization != expected:
-        raise GatewayError(
-            error_type=AUTHENTICATION_ERROR,
-            message="Authentication failed.",
-            status_code=401,
-            request_id=request_id,
-        )
-
-
-def forwarded_headers_from_allowlist(headers: Headers, allowlist: list[str]) -> dict[str, str]:
-    """Return the lowercased inbound header subset explicitly allowed for adapters."""
-
-    return {
-        name: headers[name]
-        for name in {header.lower() for header in allowlist}
-        if name in headers
-    }
-
-
-async def _ledger_context(raw_body: dict[str, Any], request: Request) -> LedgerContext:
-    ledger = request.app.state.ledger
-    settings = request.app.state.settings
-    identity = metadata_identity_from_body(
-        raw_body,
-        settings.ledger.metadata_identity_fields,
-        settings.ledger.user_identity_fields,
-    )
-    return await ledger.context_for_request(identity, inbound_headers=request.headers)
-
-
 def _gateway_request_from_messages(
     request_id: str,
     body: MessagesRequest,
@@ -248,7 +212,7 @@ async def create_message(
     logger = get_logger()
 
     try:
-        _require_gateway_auth(settings, authorization, request_id)
+        require_gateway_auth(settings, authorization, request_id)
         unsupported_fields = ("tools", "tool_choice", "thinking", "service_tier", "output_config")
         if any(field in raw_body for field in unsupported_fields):
             raise GatewayError(
@@ -270,7 +234,7 @@ async def create_message(
                 status_code=400,
                 request_id=request_id,
             ) from exc
-        ledger_context = await _ledger_context(raw_body, request)
+        ledger_context = await ledger_context_for_request(raw_body, request)
         log_event(logger, "request.start", request_id=request_id, route_alias=body.model)
         if body.stream:
             response = await _create_streaming_response(

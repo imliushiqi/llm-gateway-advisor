@@ -146,6 +146,7 @@ class MemorySessionStore:
             usage_summary=dict(context.entry.usage_summary or {}),
         )
 
+    # Superseded by budget/; retained until Step 5 removes store budget delegation.
     async def reserve_budget(
         self, reservation: BudgetReservation, *, max_session_tokens: int
     ) -> BudgetReservation:

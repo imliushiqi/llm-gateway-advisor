@@ -227,6 +227,7 @@ class SQLiteSessionStore:
             usage_summary=await self._usage_for_session(gateway_session_id),
         )
 
+    # Superseded by budget/; retained until Step 5 removes store budget delegation.
     async def reserve_budget(
         self, reservation: BudgetReservation, *, max_session_tokens: int
     ) -> BudgetReservation:

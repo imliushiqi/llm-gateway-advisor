@@ -9,6 +9,7 @@ from llm_gateway_advisor.adapters.base import AdapterUsage
 from llm_gateway_advisor.budget import BudgetEnforcer, MemoryBudgetStore, SQLiteBudgetStore
 from llm_gateway_advisor.config.settings import BudgetConfig
 from llm_gateway_advisor.ledger.sqlite import SCHEMA_VERSION
+from llm_gateway_advisor.ledger.sqlite import SQLiteSessionStore
 
 
 def _enforcer(
@@ -144,3 +145,57 @@ async def test_sqlite_upgrades_v1_database_and_reopens_existing_v2_database(tmp_
     finally:
         await upgraded.close()
         await reopened.close()
+
+
+@pytest.mark.asyncio
+async def test_ledger_and_budget_share_one_sqlite_file_without_conflict(tmp_path: Path) -> None:
+    """Guard the topology introduced by extracting budget out of SessionStore.
+
+    SQLiteSessionStore and SQLiteBudgetStore hold separate connections to the
+    same database file. Both route through the shared migrate(), so neither
+    downgrades the global schema version, and durable budget charges survive a
+    restart while the ledger persists finalized turns independently.
+    """
+
+    database_path = tmp_path / "shared.db"
+
+    ledger_store = SQLiteSessionStore(database_path)
+    await ledger_store.open()
+    await ledger_store.close()
+
+    budget_enforcer = _enforcer(SQLiteBudgetStore(database_path), allowance=50)
+    await budget_enforcer.open()
+    reservation = await budget_enforcer.reserve(
+        session_id="shared-session",
+        request_id="request-1",
+        call_id="executor:0",
+        max_tokens=10,
+    )
+    assert reservation is not None and reservation.accepted
+    settlement = await budget_enforcer.settle(reservation, AdapterUsage(total_tokens=42))
+    assert settlement is not None and settlement.charged_tokens == 42
+    await budget_enforcer.close()
+
+    # A fresh enforcer on the same file must still see the settled charge: with a
+    # 50-token cap and 42 already charged, a 20-token reservation is rejected.
+    reopened = _enforcer(SQLiteBudgetStore(database_path), allowance=50)
+    await reopened.open()
+    try:
+        follow_up = await reopened.reserve(
+            session_id="shared-session",
+            request_id="request-2",
+            call_id="executor:0",
+            max_tokens=20,
+        )
+        assert follow_up is not None and not follow_up.accepted
+    finally:
+        await reopened.close()
+
+    connection = sqlite3.connect(database_path)
+    try:
+        version = connection.execute(
+            "SELECT version FROM schema_version ORDER BY version DESC LIMIT 1"
+        ).fetchone()
+    finally:
+        connection.close()
+    assert version == (SCHEMA_VERSION,)
